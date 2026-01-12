@@ -1,6 +1,10 @@
 import { Router } from "express";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
-import { createGroup, getDefaultGroups, getNearbyGroups } from "../controllers/group.controllers.js";
+import { 
+    createGroup, 
+    getDefaultGroups, 
+    getNearbyGroups    
+ } from "../controllers/group.controllers.js";
 
 const router = Router();
 
