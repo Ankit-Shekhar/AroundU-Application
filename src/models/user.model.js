@@ -4,18 +4,7 @@ import bcrypt from "bcrypt";
 
 const userSchema = new Schema(
     {
-        username: {
-            type: String,
-            required: true,
-            unique: true,
-            trim: true,
-            lowercase: true,
-            //index: true is done to make any object searchable in the database
-            //This is done to make the username searchable in the database
-            index: true
-        },
-
-        fullName: {
+        name: {
             type: String,
             required: true,
             trim: true,

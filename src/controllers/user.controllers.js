@@ -1,4 +1,4 @@
-// TODO: within registerUser add the AVATAR functionality.
+// TODO: within registerUser add the AVATAR functionality. have to be done.
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
@@ -409,7 +409,8 @@ const updateUserAvatar = asyncHandler(async (req, res) => {
         )
 })
 
-export { registerUser, 
+export { 
+    registerUser, 
     loginUser, 
     logoutUser, 
     getMyProfile, 

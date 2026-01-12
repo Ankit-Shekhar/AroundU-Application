@@ -1,14 +1,25 @@
 import { Router } from "express";
-import { loginUser, logoutUser, registerUser, refreshAccessToken, changeCurrentPassword,forgotPassword, getCurrentUser, updateAccountDetails, updateUserAvatar } from "../controllers/user.controllers.js";
+import {
+    loginUser,
+    logoutUser,
+    registerUser,
+    refreshAccessToken,
+    changeCurrentPassword,
+    forgotPassword,
+    getMyProfile,
+    updateAccountDetails,
+    updateLocation,
+    updateUserAvatar
+} from "../controllers/user.controllers.js";
 import { upload } from "../middlewares/multer.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
 const router = Router()
-//the flow comes here from "userRouter" from app.js and here "/register" is added as a new endpoint and it passes the control to "registerUser", the "registerUser" function is called from the "user.controller.js" and the control is passed to it. 
+//the flow comes here from "userRouter" from app.js and here "/register" is a new endpoint and it passes the control to "registerUser", the "registerUser" function is called from the "user.controller.js" and the control is passed to it. 
 router.route("/register").post(
 
     // using the upload Middleware from multer.middleware.js to handle file handling(to accept fields)
-    upload.single("avatar"),registerUser
+    upload.single("avatar"), registerUser
 )
 
 router.route("/login").post(loginUser)
