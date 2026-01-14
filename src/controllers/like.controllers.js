@@ -1,4 +1,60 @@
+// TODO : try to use aggregation pipelines for "getLikeCount" controller.
+
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiErrors.js";
-import { ApiResponse } from "../utils/ApiResponse.js"
-import jwt from "jsonwebtoken"
+import { ApiResponse } from "../utils/ApiResponse.js";
+import mongoose from "mongoose";
+import { Like } from "../models/like.model.js";
+
+// 1️⃣ toggleLike
+const toggleLike = asyncHandler(async (req, res) => {
+  const { postId } = req.body || {};
+
+  const userId = await req.user?._id;
+  if (!userId) {
+    throw new ApiError(401, "Unauthorized");
+  }
+
+  if (!postId) {
+    throw new ApiError(400, "postId is required");
+  }
+
+  let postObjectId;
+  try {
+    postObjectId = new mongoose.Types.ObjectId(postId);
+  } catch (_) {
+    throw new ApiError(400, "Invalid postId");
+  }
+
+  const existing = await Like.findOne({ postId: postObjectId, userId });
+  if (existing) {
+    await Like.deleteOne({ _id: existing._id });
+  } else {
+    await Like.create({ postId: postObjectId, userId });
+  }
+
+  const count = await Like.countDocuments({ postId: postObjectId });
+
+  return res.status(200).json(new ApiResponse(200, { likesCount: count }, "Like state updated"));
+});
+
+// 2️⃣ getLikeCount
+const getLikeCount = asyncHandler(async (req, res) => {
+  const { postId } = req.params || {};
+  if (!postId) {
+    throw new ApiError(400, "postId is required");
+  }
+
+  let postObjectId;
+  try {
+    postObjectId = new mongoose.Types.ObjectId(postId);
+  } catch (_) {
+    throw new ApiError(400, "Invalid postId");
+  }
+
+  const count = await Like.countDocuments({ postId: postObjectId });
+
+  return res.status(200).json(new ApiResponse(200, { likesCount: count }, "Like count fetched"));
+});
+
+export { toggleLike, getLikeCount };
