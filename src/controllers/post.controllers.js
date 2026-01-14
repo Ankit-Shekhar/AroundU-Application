@@ -5,6 +5,7 @@ import Post from "../models/post.model.js";
 import GroupMember from "../models/groupMember.model.js";
 import mongoose from "mongoose";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
+import { getIO } from "../sockets/index.js";
 
 // 1️⃣ createPost
 const createPost = asyncHandler(async (req, res) => {
@@ -54,6 +55,14 @@ const createPost = asyncHandler(async (req, res) => {
     mediaUrl: uploaded.url,
     mediaType,
   });
+
+  // Emit newPost to the group's room (non-blocking)
+  try {
+    const io = getIO();
+    io.to(String(groupId)).emit("newPost", { groupId: String(groupId), post });
+  } catch (_) {
+    // ignore socket errors
+  }
 
   return res.status(201).json(new ApiResponse(201, post, "Post created successfully"));
 });

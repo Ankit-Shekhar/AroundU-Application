@@ -1,12 +1,13 @@
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 import { registerGroupHandlers } from "./group.socket.js";
-import { registerPostHandlers } from "./post.socket.js";
+import { registerPostHandlers as registerFeedHandlers } from "./feed.socket.js";
 
 let ioInstance = null;
 
 function authMiddleware(socket, next) {
 	try {
+		// Extract token from standard places
 		const token =
 			socket.handshake.auth?.token ||
 			socket.handshake.headers?.authorization?.replace("Bearer ", "") ||
@@ -16,8 +17,9 @@ function authMiddleware(socket, next) {
 			return next(new Error("Unauthorized: token missing"));
 		}
 
+		// Verify and attach minimal user context
 		const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-		socket.user = { _id: decoded?._id, username: decoded?.username, email: decoded?.email };
+		socket.user = { _id: decoded?._id };
 		next();
 	} catch (err) {
 		next(new Error("Unauthorized: invalid token"));
@@ -27,19 +29,23 @@ function authMiddleware(socket, next) {
 export function initSocket(server) {
 	const io = new Server(server, {
 		cors: {
-			origin: process.env.CORS_ORIGIN || "http://localhost:3000",
+			origin: process.env.CORS_ORIGIN || "http://localhost:8000",
 			credentials: true,
 		},
 	});
 
+	// Authenticate all incoming connections
 	io.use(authMiddleware);
 
 	io.on("connection", (socket) => {
-		registerGroupHandlers(io, socket);
-		registerPostHandlers(io, socket);
+		console.log(`[socket] connected id=${socket.id} user=${socket.user?._id ?? "unknown"}`);
 
-		socket.on("disconnect", () => {
-			// No-op: can be extended for presence tracking
+		// Attach minimal handlers (no business logic here)
+		registerGroupHandlers(io, socket);
+		registerFeedHandlers(io, socket);
+
+		socket.on("disconnect", (reason) => {
+			console.log(`[socket] disconnected id=${socket.id} reason=${reason}`);
 		});
 	});
 

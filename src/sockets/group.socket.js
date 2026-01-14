@@ -1,56 +1,72 @@
-import GroupMember from "../models/groupMember.model.js";
 import Group from "../models/group.model.js";
-import { createMessage } from "../controllers/message.controllers.js";
-
-function roomName(groupId) {
-	return `group:${groupId}`;
-}
+import GroupMember from "../models/groupMember.model.js";
+import Message from "../models/message.model.js";
 
 export function registerGroupHandlers(io, socket) {
-	socket.on("group:join", async ({ groupId }, cb) => {
+	// 1️⃣ joinGroup
+	socket.on("joinGroup", async (payload, ack) => {
 		try {
+			const { groupId } = payload || {};
 			if (!groupId) throw new Error("groupId required");
 
+			// Validate group exists (no writes)
 			const group = await Group.findById(groupId).select("_id");
 			if (!group) throw new Error("Group not found");
 
-			const isMember = await GroupMember.exists({ userId: socket.user._id, groupId });
-			if (!isMember) throw new Error("User is not a member of this group");
+			// Verify membership (no writes)
+			const isMember = await GroupMember.exists({ userId: socket.user?._id, groupId });
+			if (!isMember) throw new Error("Not a member of this group");
 
-			socket.join(roomName(groupId));
-			cb?.({ ok: true });
+			// Join room using plain groupId
+			socket.join(groupId);
+			io.to(groupId).emit("userJoined", { userId: socket.user?._id, groupId });
+			ack?.({ ok: true });
 		} catch (err) {
-			cb?.({ ok: false, error: err.message });
+			ack?.({ ok: false, error: err?.message || "join failed" });
 		}
 	});
 
-	socket.on("group:leave", ({ groupId }, cb) => {
+	// 2️⃣ leaveGroup
+	socket.on("leaveGroup", (payload, ack) => {
 		try {
+			const { groupId } = payload || {};
 			if (!groupId) throw new Error("groupId required");
-			socket.leave(roomName(groupId));
-			cb?.({ ok: true });
+
+			socket.leave(groupId);
+			io.to(groupId).emit("userLeft", { userId: socket.user?._id, groupId });
+			ack?.({ ok: true });
 		} catch (err) {
-			cb?.({ ok: false, error: err.message });
+			ack?.({ ok: false, error: err?.message || "leave failed" });
 		}
 	});
 
-	socket.on("message:send", async (payload, cb) => {
+	// 3️⃣ sendMessage
+	socket.on("sendMessage", async (payload, ack) => {
 		try {
 			const { groupId, text, mediaUrl, mediaType } = payload || {};
 			if (!groupId) throw new Error("groupId required");
 
-			const isMember = await GroupMember.exists({ userId: socket.user._id, groupId });
-			if (!isMember) throw new Error("User is not a member of this group");
+			// Minimal validation
+			if (!text && !mediaUrl) throw new Error("text or media required");
+			if (mediaUrl && mediaType && !["image", "video"].includes(mediaType)) {
+				throw new Error("invalid mediaType");
+			}
 
-			const message = await createMessage({
+			// Verify membership before persisting
+			const isMember = await GroupMember.exists({ userId: socket.user?._id, groupId });
+			if (!isMember) throw new Error("Not a member of this group");
+
+			// Persist message (reuse model; no extra business logic here)
+			const message = await Message.create({
 				groupId,
-				senderId: socket.user._id,
+				senderId: socket.user?._id,
 				text,
 				mediaUrl,
 				mediaType,
 			});
 
-			io.to(roomName(groupId)).emit("message:new", {
+			// Emit without mutating message
+			io.to(groupId).emit("newMessage", {
 				_id: message._id,
 				groupId: message.groupId,
 				senderId: message.senderId,
@@ -59,9 +75,10 @@ export function registerGroupHandlers(io, socket) {
 				mediaType: message.mediaType,
 				createdAt: message.createdAt,
 			});
-			cb?.({ ok: true, messageId: message._id });
+
+			ack?.({ ok: true, messageId: message._id });
 		} catch (err) {
-			cb?.({ ok: false, error: err.message });
+			ack?.({ ok: false, error: err?.message || "send failed" });
 		}
 	});
 }

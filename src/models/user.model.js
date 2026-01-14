@@ -21,7 +21,7 @@ const userSchema = new Schema(
 
         avatar: {
             type: String, //cloudinary url
-            required: true
+            // required: true
         },
 
         password: {
@@ -61,11 +61,10 @@ userSchema.index({ location: "2dsphere" });
 
 
 //its a middleware so "next" flag is used, After every conditionnext flag is passed to the next Middleware or routeHandler.
-userSchema.pre("save", async function (next) {
+userSchema.pre("save", async function () {
     // here we have to use a if condition else it will run everytime , irrespective of password was changed or not, so we must check wheather the password was changed or not. Here password is passed as a string.
-    if (!this.isModified("password")) return next();
+    if (!this.isModified("password")) return;
     this.password = await bcrypt.hash(this.password, 10)
-    next();
 })
 
 //before exporting check the password is correct or not: compares the entered password with its hashed password

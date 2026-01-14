@@ -1,9 +1,9 @@
 // TODO: within registerUser add the AVATAR functionality. have to be done.
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { ApiError } from "../utils/ApiError.js";
+import { ApiError } from "../utils/ApiErrors.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { User } from "../models/user.model.js";
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 
 // writing "generateAccessAndRefreshTokens" function to generate them and use below.
 // we dont use "asyncHandler" here because this function is not a controller function, its just a utility function to generate tokens that is going to be used in other controllers.
@@ -28,7 +28,7 @@ const generateAccessAndRefreshTokens = async (userId) => {
 
 // 1️⃣ registerUser
 const registerUser = asyncHandler(async (req, res) => {
-  const { name, email, password, interests, latitude, longitude } = req.body || {};
+  const { name, email, password, interests, latitude, longitude, location: locationBody } = req.body || {};
 
   // Validate required fields
   const nameValid = typeof name === "string" && name.trim().length > 0;
@@ -45,27 +45,36 @@ const registerUser = asyncHandler(async (req, res) => {
   }
 
   // Hash password
-  const hashedPassword = await bcrypt.hash(password, 10);
+//   const hashedPassword = await bcrypt.hash(password, 10);
 
-  // Convert coordinates to GeoJSON Point if provided
+  // Build GeoJSON Point location from either explicit location or lat/lon
   let location;
-  if (latitude !== undefined && longitude !== undefined) {
+  if (locationBody) {
+    const type = locationBody?.type;
+    const coords = locationBody?.coordinates;
+    const validType = type === "Point";
+    const validCoords = Array.isArray(coords) && coords.length === 2 &&
+      Number.isFinite(Number(coords[0])) && Number.isFinite(Number(coords[1]));
+    if (!validType || !validCoords) {
+      throw new ApiError(400, "Invalid location. Expect { type: 'Point', coordinates: [lng, lat] }");
+    }
+    location = { type: "Point", coordinates: [Number(coords[0]), Number(coords[1])] };
+  } else if (latitude !== undefined && longitude !== undefined) {
     const lat = parseFloat(latitude);
     const lon = parseFloat(longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
       throw new ApiError(400, "Invalid coordinates");
     }
-    location = {
-      type: "Point",
-      coordinates: [lon, lat],
-    };
+    location = { type: "Point", coordinates: [lon, lat] };
+  } else {
+    throw new ApiError(400, "Location is required. Provide GeoJSON location or latitude/longitude");
   }
 
   // Create user document
   const user = await User.create({
     name: name.trim(),
     email: email.trim().toLowerCase(),
-    password: hashedPassword,
+    password,
     interests,
     location,
   });
@@ -886,14 +895,14 @@ export {
 //         )
 // })
 
-export {
-    registerUser,
-    loginUser,
-    logoutUser,
-    refreshAccessToken,
-    changeCurrentPassword,
-    forgotPassword,
-    getCurrentUser,
-    updateAccountDetails,
-    updateUserAvatar
-} 
+// export {
+//     registerUser,
+//     loginUser,
+//     logoutUser,
+//     refreshAccessToken,
+//     changeCurrentPassword,
+//     forgotPassword,
+//     getCurrentUser,
+//     updateAccountDetails,
+//     updateUserAvatar
+// } 

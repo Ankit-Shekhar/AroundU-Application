@@ -3,6 +3,7 @@ import { ApiError } from "../utils/ApiErrors.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import Message from "../models/message.model.js";
 import GroupMember from "../models/groupMember.model.js";
+import { getIO } from "../sockets/index.js";
 
 // 1️⃣ getGroupMessages
 const getGroupMessages = asyncHandler(async (req, res) => {
@@ -32,3 +33,43 @@ const getGroupMessages = asyncHandler(async (req, res) => {
 });
 
 export { getGroupMessages };
+
+// 2️⃣ createMessage (REST source of truth)
+const createMessage = asyncHandler(async (req, res) => {
+	const { text } = req.body || {};
+	const { groupId } = req.params || {};
+
+	const userId = await req.user?._id;
+	if (!userId) {
+		throw new ApiError(401, "Unauthorized");
+	}
+
+	if (!groupId) {
+		throw new ApiError(400, "groupId is required");
+	}
+
+	const textValid = typeof text === "string" && text.trim().length > 0;
+	if (!textValid) {
+		throw new ApiError(400, "Message text is required");
+	}
+
+	// Verify membership
+	const membership = await GroupMember.findOne({ userId, groupId });
+	if (!membership) {
+		throw new ApiError(403, "You are not a member of this group");
+	}
+
+	const message = await Message.create({ groupId, userId, text: text.trim() });
+
+	// Emit newMessage to group room (non-blocking)
+	try {
+		const io = getIO();
+		io.to(String(groupId)).emit("newMessage", { groupId: String(groupId), message });
+	} catch (_) {
+		// ignore socket errors
+	}
+
+	return res.status(201).json(new ApiResponse(201, message, "Message created"));
+});
+
+export { createMessage };

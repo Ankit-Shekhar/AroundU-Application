@@ -5,6 +5,8 @@ import { ApiError } from "../utils/ApiErrors.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import mongoose from "mongoose";
 import { Like } from "../models/like.model.js";
+import Post from "../models/post.model.js";
+import { getIO } from "../sockets/index.js";
 
 // 1️⃣ toggleLike
 const toggleLike = asyncHandler(async (req, res) => {
@@ -34,6 +36,17 @@ const toggleLike = asyncHandler(async (req, res) => {
   }
 
   const count = await Like.countDocuments({ postId: postObjectId });
+
+  // Emit postLiked to the group's room (lookup groupId from post)
+  try {
+    const post = await Post.findById(postObjectId).select("groupId");
+    if (post?.groupId) {
+      const io = getIO();
+      io.to(String(post.groupId)).emit("postLiked", { postId: String(postId), likesCount: count });
+    }
+  } catch (_) {
+    // ignore socket errors
+  }
 
   return res.status(200).json(new ApiResponse(200, { likesCount: count }, "Like state updated"));
 });

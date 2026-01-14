@@ -4,6 +4,7 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import mongoose from "mongoose";
 import Post from "../models/post.model.js";
 import { Comment } from "../models/comment.model.js";
+import { getIO } from "../sockets/index.js";
 
 // 1️⃣ addComment
 const addComment = asyncHandler(async (req, res) => {
@@ -40,6 +41,17 @@ const addComment = asyncHandler(async (req, res) => {
     userId,
     text: text.trim(),
   });
+
+  // Optional: emit newComment to the group's room
+  try {
+    const io = getIO();
+    const postGroup = await Post.findById(postObjectId).select("groupId");
+    if (postGroup?.groupId) {
+      io.to(String(postGroup.groupId)).emit("newComment", { postId: String(postId), comment });
+    }
+  } catch (_) {
+    // ignore socket errors
+  }
 
   return res.status(201).json(new ApiResponse(201, comment, "Comment added successfully"));
 });
