@@ -5,6 +5,22 @@ import { registerPostHandlers as registerFeedHandlers } from "./feed.socket.js";
 
 let ioInstance = null;
 
+/*
+Socket API contract
+
+Events emitted by server:
+- newMessage
+- newPost
+- postLiked
+- userJoined
+- userLeft
+
+Events expected from client:
+- joinGroup
+- leaveGroup
+- sendMessage
+*/
+
 function authMiddleware(socket, next) {
 	try {
 		// Extract token from standard places

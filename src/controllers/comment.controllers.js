@@ -53,7 +53,7 @@ const addComment = asyncHandler(async (req, res) => {
     // ignore socket errors
   }
 
-  return res.status(201).json(new ApiResponse(201, comment, "Comment added successfully"));
+  return res.status(201).json(new ApiResponse(201, "Comment added successfully", comment));
 });
 
 // 2️⃣ getPostComments
@@ -74,7 +74,7 @@ const getPostComments = asyncHandler(async (req, res) => {
     .populate({ path: "userId", select: "name avatar" })
     .sort({ createdAt: 1 });
 
-  return res.status(200).json(new ApiResponse(200, comments, "Comments fetched successfully"));
+  return res.status(200).json(new ApiResponse(200, "Comments fetched successfully", comments));
 });
 
 export { addComment, getPostComments };

@@ -17,9 +17,9 @@ export function registerGroupHandlers(io, socket) {
 			const isMember = await GroupMember.exists({ userId: socket.user?._id, groupId });
 			if (!isMember) throw new Error("Not a member of this group");
 
-			// Join room using plain groupId
-			socket.join(groupId);
-			io.to(groupId).emit("userJoined", { userId: socket.user?._id, groupId });
+			const roomId = String(groupId);
+			socket.join(roomId);
+			io.to(roomId).emit("userJoined", { userId: socket.user?._id, groupId: roomId });
 			ack?.({ ok: true });
 		} catch (err) {
 			ack?.({ ok: false, error: err?.message || "join failed" });
@@ -32,8 +32,9 @@ export function registerGroupHandlers(io, socket) {
 			const { groupId } = payload || {};
 			if (!groupId) throw new Error("groupId required");
 
-			socket.leave(groupId);
-			io.to(groupId).emit("userLeft", { userId: socket.user?._id, groupId });
+			const roomId = String(groupId);
+			socket.leave(roomId);
+			io.to(roomId).emit("userLeft", { userId: socket.user?._id, groupId: roomId });
 			ack?.({ ok: true });
 		} catch (err) {
 			ack?.({ ok: false, error: err?.message || "leave failed" });
@@ -66,9 +67,10 @@ export function registerGroupHandlers(io, socket) {
 			});
 
 			// Emit without mutating message
-			io.to(groupId).emit("newMessage", {
+			const roomId = String(groupId);
+			io.to(roomId).emit("newMessage", {
 				_id: message._id,
-				groupId: message.groupId,
+				groupId: roomId,
 				senderId: message.senderId,
 				text: message.text,
 				mediaUrl: message.mediaUrl,

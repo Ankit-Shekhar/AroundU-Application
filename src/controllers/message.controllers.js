@@ -29,7 +29,7 @@ const getGroupMessages = asyncHandler(async (req, res) => {
 
 	return res
 		.status(200)
-		.json(new ApiResponse(200, messages, "Messages fetched successfully"));
+		.json(new ApiResponse(200, "Messages fetched successfully", messages));
 });
 
 export { getGroupMessages };
@@ -69,7 +69,7 @@ const createMessage = asyncHandler(async (req, res) => {
 		// ignore socket errors
 	}
 
-	return res.status(201).json(new ApiResponse(201, message, "Message created"));
+	return res.status(201).json(new ApiResponse(201, "Message created", message));
 });
 
 export { createMessage };

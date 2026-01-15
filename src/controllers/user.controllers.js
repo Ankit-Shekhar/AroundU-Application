@@ -45,7 +45,7 @@ const registerUser = asyncHandler(async (req, res) => {
   }
 
   // Hash password
-  //   const hashedPassword = await bcrypt.hash(password, 10);
+//   const hashedPassword = await bcrypt.hash(password, 10);
 
   // Build GeoJSON Point location from either explicit location or lat/lon
   let location;
@@ -90,7 +90,7 @@ let avatarLocalPath;
     name: name.trim(),
     email: email.trim().toLowerCase(),
     avatar: avatar.url,
-    password,
+    password: hashedPassword,
     interests,
     location,
   });
@@ -103,7 +103,7 @@ let avatarLocalPath;
 
   return res
     .status(201)
-    .json(new ApiResponse(201, createdUser, "User registered successfully"));
+    .json(new ApiResponse(201, "User registered successfully", createdUser));
 });
 
 // 2️⃣ loginUser
@@ -157,7 +157,7 @@ const loginUser = asyncHandler(async (req, res) => {
     response.cookie("refreshToken", refreshToken, cookieOptions);
   }
 
-  return response.json(new ApiResponse(200, payload, "Logged in successfully"));
+  return response.json(new ApiResponse(200, "Logged in successfully", payload));
 });
 
 const logoutUser = asyncHandler(async (req, res) => {
@@ -189,7 +189,7 @@ const logoutUser = asyncHandler(async (req, res) => {
     .status(200)
     .clearCookie("accessToken", options)
     .clearCookie("refreshToken", options)
-    .json(new ApiResponse(200, {}, "User logged out successfully"))
+    .json(new ApiResponse(200, "User logged out successfully", {}))
 })
 
 // 3️⃣ getMyProfile
@@ -204,7 +204,7 @@ const getMyProfile = asyncHandler(async (req, res) => {
     throw new ApiError(404, "User not found");
   }
 
-  return res.status(200).json(new ApiResponse(200, user, "Profile fetched"));
+  return res.status(200).json(new ApiResponse(200, "Profile fetched", user));
 });
 
 // updating text data 
@@ -230,7 +230,7 @@ const updateAccountDetails = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, user, "Account details updated sucessfully"))
+    .json(new ApiResponse(200, "Account details updated sucessfully", user))
 })
 
 // 4️⃣ updateLocation
@@ -265,7 +265,7 @@ const updateLocation = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, updated, "Location updated successfully"));
+    .json(new ApiResponse(200, "Location updated successfully", updated));
 });
 
 // when its used and by whome it is used? : if while using access token in the fronted the user gets "401 unauthorized error"(because if the session expired) then the frontend will call this function to get new access token using refresh token.
@@ -317,7 +317,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
       .status(200)
       .cookie("accessToken", accessToken, cookieOptions)
       .cookie("refreshToken", newRefreshToken, cookieOptions)
-      .json(new ApiResponse(200, { accessToken, newRefreshToken }, "Access token refreshed successfully"))
+      .json(new ApiResponse(200, "Access token refreshed successfully", { accessToken, newRefreshToken }))
   } catch (error) {
     throw new ApiError(401, error?.message || "Invalid refresh token")
   }
@@ -346,7 +346,7 @@ const changeCurrentPassword = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, {}, "Password changed successfully"))
+    .json(new ApiResponse(200, "Password changed successfully", {}))
 
 })
 
@@ -380,7 +380,7 @@ const forgotPassword = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, {}, "Password updated successfully"))
+    .json(new ApiResponse(200, "Password updated successfully", {}))
 
 })
 
@@ -430,7 +430,7 @@ const updateUserAvatar = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(
-      new ApiResponse(200, user, "Avatar Image uploaded successfully")
+      new ApiResponse(200, "Avatar Image uploaded successfully", user)
     )
 })
 

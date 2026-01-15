@@ -54,7 +54,7 @@ const createGroup = asyncHandler(async (req, res) => {
 
   return res
     .status(201)
-    .json(new ApiResponse(201, createdGroup, "Group created successfully"));
+    .json(new ApiResponse(201, "Group created successfully", createdGroup));
 });
 
 // 2️⃣ getDefaultGroups
@@ -63,7 +63,7 @@ const getDefaultGroups = asyncHandler(async (_req, res) => {
     .limit(3)
     .sort({ createdAt: -1 });
 
-  return res.status(200).json(new ApiResponse(200, groups, "Default groups fetched"));
+  return res.status(200).json(new ApiResponse(200, "Default groups fetched", groups));
 });
 
 // 3️⃣ getNearbyGroups
@@ -96,7 +96,7 @@ const getNearbyGroups = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, nearbyGroups, "Nearby groups fetched"));
+    .json(new ApiResponse(200, "Nearby groups fetched", nearbyGroups));
 });
 
 export { 

@@ -50,7 +50,7 @@ const createMeeting = asyncHandler(async (req, res) => {
 
 	return res
 		.status(201)
-		.json(new ApiResponse(201, meeting, "Meeting created successfully"));
+		.json(new ApiResponse(201, "Meeting created successfully", meeting));
 });
 
 // 2️⃣ getGroupMeetings
@@ -66,7 +66,7 @@ const getGroupMeetings = asyncHandler(async (req, res) => {
 
 	return res
 		.status(200)
-		.json(new ApiResponse(200, meetings, "Meetings fetched successfully"));
+		.json(new ApiResponse(200, "Meetings fetched successfully", meetings));
 });
 
 export { createMeeting, getGroupMeetings };
