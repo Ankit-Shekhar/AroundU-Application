@@ -70,27 +70,27 @@ const registerUser = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Location is required. Provide GeoJSON location or latitude/longitude");
   }
 
-let avatarLocalPath;
-    if (req.files && Array.isArray(req.files.avatar) && req.files.avatar.length > 0) {
-        avatarLocalPath = req.files.avatar[0].path
-    }
-    if (!avatarLocalPath) {
-        throw new ApiError(400, "Avatar file is required")
-    }
+// let avatarLocalPath;
+//     if (req.files && Array.isArray(req.files.avatar) && req.files.avatar.length > 0) {
+//         avatarLocalPath = req.files.avatar[0].path
+//     }
+//     if (!avatarLocalPath) {
+//         throw new ApiError(400, "Avatar file is required")
+//     }
 
-    // uploaded avater and coverImage to cloudinary
-    const avatar = await uploadOnCloudinary(avatarLocalPath)
-    // First check if avatar is successfully uploaded or not? if avatar is not successfully uploaded then give a error otherwise it will create an error in DB because avatar is mandatory to upload.
-    if (!avatar) {
-        throw new ApiError(400, "Avatar file is required")
-    }
+//     // uploaded avater and coverImage to cloudinary
+//     const avatar = await uploadOnCloudinary(avatarLocalPath)
+//     // First check if avatar is successfully uploaded or not? if avatar is not successfully uploaded then give a error otherwise it will create an error in DB because avatar is mandatory to upload.
+//     if (!avatar) {
+//         throw new ApiError(400, "Avatar file is required")
+//     }
 
   // Create user document
   const user = await User.create({
     name: name.trim(),
     email: email.trim().toLowerCase(),
-    avatar: avatar.url,
-    password: hashedPassword,
+    // avatar: avatar.url,
+    password,
     interests,
     location,
   });

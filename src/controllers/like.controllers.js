@@ -52,6 +52,7 @@ const toggleLike = asyncHandler(async (req, res) => {
 });
 
 // 2️⃣ getLikeCount
+// remove this logic with aggregation pipeline later
 const getLikeCount = asyncHandler(async (req, res) => {
   const { postId } = req.params || {};
   if (!postId) {

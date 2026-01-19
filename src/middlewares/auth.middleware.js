@@ -8,7 +8,9 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
     try {
         // we have cookieParse middleware in app.js which helps us to access cookies from req.cookies, since cookies can be accessed by 2 ways: in req -> req.cookies and in res -> res.cookie
         // getting access of accessToken through cookies and req.header is done for "mobiles" because their we dont have direct access to cookies
-        const token = req.cookies?.accessToken || req.header("Authorization")?.replace("Bearer ", "")
+        // Prefer Authorization header when present so explicit per-request auth
+        // overrides any existing cookie (important for testing multiple users).
+        const token = req.header("Authorization")?.replace("Bearer ", "") || req.cookies?.accessToken
 
         /*
         Previous (incorrect) code:

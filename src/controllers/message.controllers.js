@@ -59,7 +59,7 @@ const createMessage = asyncHandler(async (req, res) => {
 		throw new ApiError(403, "You are not a member of this group");
 	}
 
-	const message = await Message.create({ groupId, userId, text: text.trim() });
+	const message = await Message.create({ groupId, senderId: userId, text: text.trim() });
 
 	// Emit newMessage to group room (non-blocking)
 	try {
