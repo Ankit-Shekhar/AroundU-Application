@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "checkJs": false,
+    "module": "es2022",
+    "target": "es2022",
+    "moduleResolution": "node",
+    "baseUrl": "."
+  },
+  "include": [
+    "src",
+    "scripts",
+    "socket-test.mjs"
+  ],
+  "exclude": [
+    "node_modules",
+    "public",
+    "Backend"
+  ]
+}
