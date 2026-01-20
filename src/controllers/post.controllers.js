@@ -64,7 +64,9 @@ const createPost = asyncHandler(async (req, res) => {
     // ignore socket errors
   }
 
-  return res.status(201).json(new ApiResponse(201, "Post created successfully", post));
+  return res
+    .status(201)
+    .json(new ApiResponse(201, "Post created successfully", post));
 });
 
 // 2️⃣ getGroupPosts
@@ -97,7 +99,9 @@ const getGroupPosts = asyncHandler(async (req, res) => {
     { $sort: { createdAt: -1 } },
   ]);
 
-  return res.status(200).json(new ApiResponse(200, "Group feed fetched", feed));
+  return res
+    .status(200)
+    .json(new ApiResponse(200, "Group feed fetched", feed));
 });
 
 export { createPost, getGroupPosts };

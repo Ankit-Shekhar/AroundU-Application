@@ -17,9 +17,3 @@ postId: 696bae1cb0e66c593e30d5fe
 # i have to uncomment add avatar functionality from register controller.
 
 # replace the countDocuments function from getLikeCount controller with aggregation pipelines.
-
-# create a middleware that access users longitude and latitude and we will inject that middleware before 
-/get-nearyby-groups route to only suggest groups near user location.
- -> first i will take lat,long from user while registering or login(any one which user is presenty doing) and store them as cookies.
- -> second i will access those lat,long in getNearbyGroups controller by "req.user.latitude" and "req.user.longitude"
- -> by this we will reduce the complexity of data sent oven Querry.

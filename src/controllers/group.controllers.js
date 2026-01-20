@@ -3,6 +3,7 @@ import { ApiError } from "../utils/ApiErrors.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import Group from "../models/group.model.js";
 import GroupMember from "../models/groupMember.model.js";
+import { User } from "../models/user.model.js";
 
 // 1️⃣ createGroup
 const createGroup = asyncHandler(async (req, res) => {
@@ -63,22 +64,32 @@ const getDefaultGroups = asyncHandler(async (_req, res) => {
     .limit(3)
     .sort({ createdAt: -1 });
 
-  return res.status(200).json(new ApiResponse(200, "Default groups fetched", groups));
+  return res
+    .status(200)
+    .json(new ApiResponse(200, "Default groups fetched", groups));
 });
 
 // 3️⃣ getNearbyGroups
 const getNearbyGroups = asyncHandler(async (req, res) => {
-  const { latitude, longitude, radius } = req.query || {};
+  const { radius } = req.query || {};
 
-  const lat = parseFloat(latitude);
-  const lon = parseFloat(longitude);
   const radiusKm = parseFloat(radius);
-
-  const latValid = Number.isFinite(lat);
-  const lonValid = Number.isFinite(lon);
   const radiusValid = Number.isFinite(radiusKm) && radiusKm > 0;
-  if (!latValid || !lonValid || !radiusValid) {
-    throw new ApiError(400, "Valid latitude, longitude, and radius (km) are required");
+  if (!radiusValid) {
+    throw new ApiError(400, "Valid radius (km) is required");
+  }
+
+  const userId = await req.user?._id;
+  if (!userId) {
+    throw new ApiError(401, "Unauthorized");
+  }
+
+  const user = await User.findById(userId).select("location");
+  const coords = user?.location?.coordinates;
+  const coordsValid = Array.isArray(coords) && coords.length === 2 &&
+    Number.isFinite(Number(coords[0])) && Number.isFinite(Number(coords[1]));
+  if (!coordsValid) {
+    throw new ApiError(400, "User location not set");
   }
 
   // Convert km to meters
@@ -88,7 +99,7 @@ const getNearbyGroups = asyncHandler(async (req, res) => {
   const nearbyGroups = await Group.find({
     location: {
       $near: {
-        $geometry: { type: "Point", coordinates: [lon, lat] },
+        $geometry: { type: "Point", coordinates: coords },
         $maxDistance: maxDistanceMeters,
       },
     },
@@ -99,8 +110,8 @@ const getNearbyGroups = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, "Nearby groups fetched", nearbyGroups));
 });
 
-export { 
-    createGroup, 
-    getDefaultGroups, 
-    getNearbyGroups    
+export {
+  createGroup,
+  getDefaultGroups,
+  getNearbyGroups
 };

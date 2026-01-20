@@ -14,7 +14,7 @@ router.post("/create-new-group", verifyJWT, createGroup);
 // Get default groups (limited to 3)
 router.get("/get-all-defaults-groups", getDefaultGroups);
 
-// Get nearby groups by coordinates and radius (km)
-router.get("/get-nearby-groups", getNearbyGroups);
+// Get nearby groups by user location (DB) and radius (km)
+router.get("/get-nearby-groups", verifyJWT, getNearbyGroups);
 
 export default router;

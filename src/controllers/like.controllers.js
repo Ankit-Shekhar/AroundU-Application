@@ -48,7 +48,9 @@ const toggleLike = asyncHandler(async (req, res) => {
     // ignore socket errors
   }
 
-  return res.status(200).json(new ApiResponse(200, "Like state updated", { likesCount: count }));
+  return res
+    .status(200)
+    .json(new ApiResponse(200, "Like state updated", { likesCount: count }));
 });
 
 // 2️⃣ getLikeCount
@@ -68,7 +70,9 @@ const getLikeCount = asyncHandler(async (req, res) => {
 
   const count = await Like.countDocuments({ postId: postObjectId });
 
-  return res.status(200).json(new ApiResponse(200, "Like count fetched", { likesCount: count }));
+  return res
+    .status(200)
+    .json(new ApiResponse(200, "Like count fetched", { likesCount: count }));
 });
 
 export { toggleLike, getLikeCount };

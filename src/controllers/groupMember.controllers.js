@@ -60,7 +60,9 @@ const leaveGroup = asyncHandler(async (req, res) => {
 	// Decrement member count (noop if schema does not define the field)
 	await Group.updateOne({ _id: groupId }, { $inc: { memberCount: -1 } });
 
-	return res.status(200).json(new ApiResponse(200, "Left group successfully", {}));
+	return res
+		.status(200)
+		.json(new ApiResponse(200, "Left group successfully", {}));
 });
 
 // 3️⃣ getMyGroups
@@ -75,7 +77,9 @@ const getMyGroups = asyncHandler(async (req, res) => {
 		.map((m) => m.groupId)
 		.filter(Boolean);
 
-	return res.status(200).json(new ApiResponse(200, "Groups fetched successfully", groups));
+	return res
+		.status(200)
+		.json(new ApiResponse(200, "Groups fetched successfully", groups));
 });
 
 export { joinGroup, leaveGroup, getMyGroups };
