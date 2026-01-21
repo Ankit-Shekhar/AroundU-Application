@@ -1,0 +1,12 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "npm install (backend)",
+			"type": "shell",
+			"command": "cd backend; npm install --no-fund --no-audit",
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}
