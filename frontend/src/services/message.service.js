@@ -1,12 +1,32 @@
 
+import { api } from "../config/api";
+import { API } from "../constants/apiEndpoints";
+
+function unwrapApiResponse(responseData) {
+  if (responseData && typeof responseData === "object" && "data" in responseData) {
+    return responseData.data;
+  }
+  return responseData;
+}
+
+function normalizeMessage(m) {
+  if (!m || typeof m !== "object") return m;
+  return {
+    ...m,
+    id: m.id || m._id,
+  };
+}
+
 export const messageService = {
   async history(groupId) {
-    await new Promise((r) => setTimeout(r, 200));
-    return {
-      messages: [
-        { id: "m1", groupId, senderName: "Alex", text: "Welcome to this demo chat!" },
-        { id: "m2", groupId, senderName: "Jamie", text: "Backend is not ready yet 🙂" },
-      ],
-    };
+    const { data } = await api.get(API.MESSAGES.HISTORY(groupId));
+    const messages = unwrapApiResponse(data);
+    return { messages: Array.isArray(messages) ? messages.map(normalizeMessage) : [] };
+  },
+
+  async send(groupId, { text }) {
+    const { data } = await api.post(API.MESSAGES.CREATE(groupId), { text });
+    const message = unwrapApiResponse(data);
+    return normalizeMessage(message);
   },
 };

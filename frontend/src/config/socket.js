@@ -1,27 +1,27 @@
 
-// Completely mock socket for now
-export const createSocket = () => {
-  // minimal fake event emitter
-  const handlers = {};
+import { io } from "socket.io-client";
 
-  return {
-    connect() {
-      setTimeout(() => {
-        handlers["connect"]?.forEach((fn) => fn());
-      }, 200);
+function inferSocketUrl() {
+  const fromEnv = import.meta.env.VITE_SOCKET_URL;
+  if (fromEnv) return fromEnv;
+
+  // If API baseURL is http://host:port/api/v1, sockets should connect to http://host:port
+  const apiBase = import.meta.env.VITE_API_BASE_URL;
+  if (apiBase && typeof apiBase === "string") {
+    return apiBase.replace(/\/+api\/v1\/?$/i, "");
+  }
+
+  return "http://localhost:8000";
+}
+
+export const createSocket = (token) => {
+  const url = inferSocketUrl();
+
+  return io(url, {
+    autoConnect: false,
+    transports: ["websocket"],
+    auth: {
+      token,
     },
-    disconnect() {
-      handlers["disconnect"]?.forEach((fn) => fn());
-    },
-    on(event, fn) {
-      handlers[event] = handlers[event] || [];
-      handlers[event].push(fn);
-    },
-    off(event, fn) {
-      handlers[event] = (handlers[event] || []).filter((h) => h !== fn);
-    },
-    emit(event, payload) {
-      console.log("Mock socket emit:", event, payload);
-    },
-  };
+  });
 };

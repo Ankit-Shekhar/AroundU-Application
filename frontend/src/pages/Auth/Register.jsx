@@ -10,15 +10,60 @@ export default function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [locStatus, setLocStatus] = useState("idle");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  async function autofillLocation() {
+    setError("");
+
+    if (!navigator.geolocation) {
+      setError("Geolocation is not available in this browser.");
+      return;
+    }
+
+    setLocStatus("requesting");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLatitude(String(position.coords.latitude));
+        setLongitude(String(position.coords.longitude));
+        setLocStatus("ready");
+      },
+      () => {
+        setLocStatus("denied");
+        setError("Location permission denied. Enter coordinates manually.");
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+    );
+  }
 
   async function onSubmit(e) {
     e.preventDefault();
     setError("");
+
+    if (!avatarFile) {
+      setError("Please upload an avatar image.");
+      return;
+    }
+
+    if (!String(latitude).trim() || !String(longitude).trim()) {
+      setError("Please provide your location (lat/lng). Use the button or enter manually.");
+      return;
+    }
+
     setLoading(true);
     try {
-      await register({ name, email, password });
+      await register({
+        name,
+        email,
+        password,
+        avatarFile,
+        latitude,
+        longitude,
+      });
       nav("/login");
     } catch (err) {
       setError(err?.response?.data?.message || "Registration failed");
@@ -87,6 +132,66 @@ export default function Register() {
               placeholder="••••••••"
               required
             />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-slate-700">
+              Avatar (required)
+            </label>
+            <input
+              className="mt-2 block w-full rounded-lg border border-slate-300 px-4 py-2.5 text-base"
+              type="file"
+              accept="image/*"
+              onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+              required
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              The backend requires an avatar upload during registration.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-semibold text-slate-800">Location (required)</p>
+                <p className="text-xs text-slate-600">
+                  Used to show nearby groups. You can autofill or enter manually.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={autofillLocation}
+                disabled={locStatus === "requesting"}
+                className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+              >
+                {locStatus === "requesting" ? "Requesting…" : "Use my location"}
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">Latitude</label>
+                <input
+                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={latitude}
+                  onChange={(e) => setLatitude(e.target.value)}
+                  placeholder="e.g. 28.6139"
+                  inputMode="decimal"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">Longitude</label>
+                <input
+                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={longitude}
+                  onChange={(e) => setLongitude(e.target.value)}
+                  placeholder="e.g. 77.2090"
+                  inputMode="decimal"
+                  required
+                />
+              </div>
+            </div>
           </div>
 
           <button

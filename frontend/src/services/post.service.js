@@ -2,21 +2,29 @@
 import { api } from "../config/api";
 import { API } from "../constants/apiEndpoints";
 
+function unwrapApiResponse(responseData) {
+  if (responseData && typeof responseData === "object" && "data" in responseData) {
+    return responseData.data;
+  }
+  return responseData;
+}
+
 export const postService = {
   async getFeed(groupId) {
     const { data } = await api.get(API.POSTS.FEED(groupId));
-    return data;
+    return unwrapApiResponse(data);
   },
-  async createPost(groupId, payload) {
-    const { data } = await api.post(API.POSTS.CREATE(groupId), payload);
-    return data;
+  // payload should be FormData with fields: groupId, caption, media
+  async createPost(payload) {
+    const { data } = await api.post(API.POSTS.CREATE, payload);
+    return unwrapApiResponse(data);
   },
   async likePost(postId) {
-    const { data } = await api.post(API.POSTS.LIKE(postId));
-    return data;
+    const { data } = await api.post(API.LIKE.TOGGLE, { postId });
+    return unwrapApiResponse(data);
   },
-  async comment(postId, payload) {
-    const { data } = await api.post(API.POSTS.COMMENT(postId), payload);
-    return data;
+  async comment(postId, { text }) {
+    const { data } = await api.post(API.COMMENT.ADD, { postId, text });
+    return unwrapApiResponse(data);
   },
 };

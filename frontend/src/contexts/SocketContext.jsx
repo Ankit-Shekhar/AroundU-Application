@@ -24,32 +24,49 @@ export default function SocketProvider({ token, isAuthed, children }) {
 
     socket.on("connect", () => setConnected(true));
     socket.on("disconnect", () => setConnected(false));
+    socket.on("connect_error", () => setConnected(false));
 
     socket.connect();
 
     return () => {
       socket.off("connect");
       socket.off("disconnect");
+      socket.off("connect_error");
       socket.disconnect();
     };
   }, [isAuthed, token]);
+
+  function normalizeIncomingMessage(payload) {
+    // Socket server can emit either:
+    // - { _id, groupId, senderId, text, ... }
+    // - { groupId, message: { ... } }
+    if (!payload) return payload;
+    if (payload.message && typeof payload.message === "object") {
+      return payload.message;
+    }
+    return payload;
+  }
 
   const value = useMemo(
     () => ({
       socket: socketRef.current,
       connected,
       joinGroupRoom(groupId) {
-        socketRef.current?.emit("group:join", { groupId });
+        socketRef.current?.emit("joinGroup", { groupId });
       },
       leaveGroupRoom(groupId) {
-        socketRef.current?.emit("group:leave", { groupId });
+        socketRef.current?.emit("leaveGroup", { groupId });
       },
       sendGroupMessage(groupId, text) {
-        socketRef.current?.emit("group:message", { groupId, text });
+        socketRef.current?.emit("sendMessage", { groupId, text });
       },
       onGroupMessage(handler) {
-        socketRef.current?.on("group:message", handler);
-        return () => socketRef.current?.off("group:message", handler);
+        const wrapped = (payload) => {
+          const msg = normalizeIncomingMessage(payload);
+          handler?.(msg);
+        };
+        socketRef.current?.on("newMessage", wrapped);
+        return () => socketRef.current?.off("newMessage", wrapped);
       },
     }),
     [connected]

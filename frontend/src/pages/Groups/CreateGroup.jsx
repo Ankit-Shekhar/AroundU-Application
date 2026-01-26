@@ -12,8 +12,36 @@ export default function CreateGroup() {
   const [description, setDescription] = useState("");
   const [rules, setRules] = useState("");
 
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [radius, setRadius] = useState("");
+  const [locStatus, setLocStatus] = useState("idle");
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  async function autofillLocation() {
+    setError("");
+
+    if (!navigator.geolocation) {
+      setError("Geolocation is not available in this browser.");
+      return;
+    }
+
+    setLocStatus("requesting");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLatitude(String(position.coords.latitude));
+        setLongitude(String(position.coords.longitude));
+        setLocStatus("ready");
+      },
+      () => {
+        setLocStatus("denied");
+        setError("Location permission denied. Enter coordinates manually.");
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+    );
+  }
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -24,9 +52,22 @@ export default function CreateGroup() {
       return;
     }
 
+    if (!String(latitude).trim() || !String(longitude).trim()) {
+      setError("Please provide group location (lat/lng). Use the button or enter manually.");
+      return;
+    }
+
     setLoading(true);
     try {
-      const payload = { name, category, description, rules };
+      const payload = {
+        name,
+        category,
+        description,
+        latitude,
+        longitude,
+        radius: radius ? Number(radius) : undefined,
+      };
+
       const res = await groupService.createGroup(payload);
       nav(`/groups/${res.group.id}`);
     } catch {
@@ -119,6 +160,69 @@ export default function CreateGroup() {
                   value={rules}
                   onChange={(e) => setRules(e.target.value)}
                 />
+                <p className="mt-2 text-xs text-slate-500">
+                  Note: guidelines are currently UI-only; backend doesn’t store this field.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-base font-semibold text-slate-900">Group location (required)</h3>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Required by the backend to place your group on the map.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={autofillLocation}
+                    disabled={locStatus === "requesting"}
+                    className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                  >
+                    {locStatus === "requesting" ? "Requesting…" : "Use my location"}
+                  </button>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700">Latitude</label>
+                    <input
+                      className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-3 text-base focus:border-blue-500 focus:ring-blue-500"
+                      value={latitude}
+                      onChange={(e) => setLatitude(e.target.value)}
+                      placeholder="e.g. 28.6139"
+                      inputMode="decimal"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700">Longitude</label>
+                    <input
+                      className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-3 text-base focus:border-blue-500 focus:ring-blue-500"
+                      value={longitude}
+                      onChange={(e) => setLongitude(e.target.value)}
+                      placeholder="e.g. 77.2090"
+                      inputMode="decimal"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Group radius (optional, meters)
+                  </label>
+                  <input
+                    className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-3 text-base focus:border-blue-500 focus:ring-blue-500"
+                    value={radius}
+                    onChange={(e) => setRadius(e.target.value)}
+                    placeholder="e.g. 500"
+                    inputMode="numeric"
+                  />
+                  <p className="mt-1 text-xs text-slate-500">
+                    If provided, must be a positive number (backend expects meters).
+                  </p>
+                </div>
               </div>
 
               <button

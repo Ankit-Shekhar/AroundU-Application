@@ -1,30 +1,51 @@
 
-// src/services/auth.service.js
+import { api } from "../config/api";
+import { API } from "../constants/apiEndpoints";
+
+function unwrapApiResponse(responseData) {
+  // Backend format: { statusCode, message, data, success }
+  if (responseData && typeof responseData === "object" && "data" in responseData) {
+    return responseData.data;
+  }
+  return responseData;
+}
+
 export const authService = {
   async login({ email, password }) {
-    await new Promise((r) => setTimeout(r, 500));
-
-    return {
-      user: {
-        id: "u_1",
-        name: "Demo User",
-        email,
-      },
-      token: "fake-jwt-token",
-    };
+    const { data } = await api.post(API.USERS.LOGIN, { email, password });
+    return unwrapApiResponse(data);
   },
 
-  async register(payload) {
-    await new Promise((r) => setTimeout(r, 500));
-    return { ok: true };
+  async register({ name, email, password, avatarFile, latitude, longitude, interests }) {
+    const form = new FormData();
+    form.append("name", name);
+    form.append("email", email);
+    form.append("password", password);
+
+    if (Array.isArray(interests)) {
+      form.append("interests", JSON.stringify(interests));
+    } else if (typeof interests === "string" && interests.trim()) {
+      form.append("interests", interests);
+    }
+
+    // Backend requires either GeoJSON location or lat/lon.
+    if (latitude !== undefined) form.append("latitude", String(latitude));
+    if (longitude !== undefined) form.append("longitude", String(longitude));
+
+    // Backend requires avatar (multipart field name: "avatar").
+    if (avatarFile) form.append("avatar", avatarFile);
+
+    const { data } = await api.post(API.USERS.REGISTER, form);
+    return unwrapApiResponse(data);
   },
 
   async me() {
-    return { user: null };
+    const { data } = await api.get(API.USERS.ME);
+    return unwrapApiResponse(data);
   },
 
   async logout() {
-    await new Promise((r) => setTimeout(r, 200));
-    return { ok: true };
+    const { data } = await api.post(API.USERS.LOGOUT);
+    return unwrapApiResponse(data);
   },
 };

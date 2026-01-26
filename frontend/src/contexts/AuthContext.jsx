@@ -1,22 +1,50 @@
 
 import React, { createContext, useEffect, useMemo, useState } from "react";
-import { setAuthToken } from "../config/api";
+import { AUTH_STORAGE_KEYS, setAuthToken } from "../config/api";
 import { authService } from "../services/auth.service";
 
 export const AuthContext = createContext(null);
 
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null); // only if backend returns JWT to JS
+  const [token, setToken] = useState(() => {
+    try {
+      return localStorage.getItem(AUTH_STORAGE_KEYS.accessToken);
+    } catch {
+      return null;
+    }
+  });
   const [loading, setLoading] = useState(true);
 
   async function bootstrap() {
     try {
-      // If backend uses HttpOnly cookies, this still works by calling /me with credentials.
+      const storedToken = (() => {
+        try {
+          return localStorage.getItem(AUTH_STORAGE_KEYS.accessToken);
+        } catch {
+          return null;
+        }
+      })();
+
+      if (!storedToken) {
+        setUser(null);
+        return;
+      }
+
+      setAuthToken(storedToken);
       const me = await authService.me();
-      setUser(me.user);
+      // Backend returns the user object as data.
+      setUser(me);
     } catch (e) {
       setUser(null);
+      setToken(null);
+      setAuthToken(null);
+      try {
+        localStorage.removeItem(AUTH_STORAGE_KEYS.accessToken);
+        localStorage.removeItem(AUTH_STORAGE_KEYS.refreshToken);
+      } catch {
+        // ignore
+      }
     } finally {
       setLoading(false);
     }
@@ -37,14 +65,23 @@ export default function AuthProvider({ children }) {
       async login({ email, password }) {
         const res = await authService.login({ email, password });
 
-        // Option A (recommended): backend sets HttpOnly cookie; no token in JS.
-        // Option B: backend returns JWT; store in memory only (NOT localStorage).
-        if (res.token) {
-          setToken(res.token);
-          setAuthToken(res.token);
+        const accessToken = res?.accessToken || res?.token;
+        const refreshToken = res?.refreshToken;
+
+        if (accessToken) {
+          setToken(accessToken);
+          setAuthToken(accessToken);
+          try {
+            localStorage.setItem(AUTH_STORAGE_KEYS.accessToken, accessToken);
+            if (refreshToken) {
+              localStorage.setItem(AUTH_STORAGE_KEYS.refreshToken, refreshToken);
+            }
+          } catch {
+            // ignore
+          }
         }
 
-        setUser(res.user);
+        setUser(res?.user || null);
         return res;
       },
       async register(payload) {
@@ -58,6 +95,12 @@ export default function AuthProvider({ children }) {
           setUser(null);
           setToken(null);
           setAuthToken(null);
+          try {
+            localStorage.removeItem(AUTH_STORAGE_KEYS.accessToken);
+            localStorage.removeItem(AUTH_STORAGE_KEYS.refreshToken);
+          } catch {
+            // ignore
+          }
         }
       },
     }),

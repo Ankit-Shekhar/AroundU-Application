@@ -1,32 +1,50 @@
 
 export const API = {
-  AUTH: {
-    LOGIN: "/auth/login",
-    REGISTER: "/auth/register",
-    ME: "/auth/me",
-    LOGOUT: "/auth/logout",
+  // Backend is mounted at /api/v1 (see backend/src/app.js)
+  // Do not rename backend routes; frontend should adapt to these.
+  USERS: {
+    REGISTER: "/users/register",
+    LOGIN: "/users/login",
+    LOGOUT: "/users/logout",
+    REFRESH: "/users/refresh-token",
+    ME: "/users/fetch-current-user-details",
+    UPDATE_LOCATION: "/users/update-location",
   },
-  USER: {
-    UPDATE_LOCATION: "/user/location",
+
+  GROUP: {
+    CREATE: "/group/create-new-group",
+    DEFAULTS: "/group/get-all-defaults-groups",
+    NEARBY: "/group/get-nearby-groups",
   },
-  GROUPS: {
-    DEFAULTS: "/groups/defaults",
-    NEARBY: "/groups/nearby",
-    CREATE: "/groups",
-    DETAILS: (groupId) => `/groups/${groupId}`,
-    JOIN: (groupId) => `/groups/${groupId}/join`,
+
+  GROUP_MEMBER: {
+    JOIN: "/groupMember/join-group",
+    LEAVE: (groupId) => `/groupMember/${groupId}/leave-group`,
+    MINE: "/groupMember/get-all-my-groups",
   },
+
   POSTS: {
-    FEED: (groupId) => `/groups/${groupId}/posts`,
-    CREATE: (groupId) => `/groups/${groupId}/posts`,
-    LIKE: (postId) => `/posts/${postId}/like`,
-    COMMENT: (postId) => `/posts/${postId}/comment`,
+    CREATE: "/post/create-post",
+    FEED: (groupId) => `/post/${groupId}/get-group-posts`,
   },
+
+  LIKE: {
+    TOGGLE: "/like/toggle-like",
+    COUNT: (postId) => `/like/${postId}/like-count`,
+  },
+
+  COMMENT: {
+    ADD: "/comment/add-comment",
+    LIST: (postId) => `/comment/${postId}/get-post-comments`,
+  },
+
   MEETINGS: {
-    LIST: (groupId) => `/groups/${groupId}/meetings`,
-    RECOMMENDED: (groupId) => `/groups/${groupId}/meetings/recommended`,
+    CREATE: "/meetings/create-meeting",
+    LIST: (groupId) => `/meetings/${groupId}/get-group-meetings`,
   },
+
   MESSAGES: {
-    HISTORY: (groupId) => `/groups/${groupId}/messages`,
+    HISTORY: (groupId) => `/message/${groupId}/get-group-messages`,
+    CREATE: (groupId) => `/message/${groupId}/create-group-message`,
   },
 };

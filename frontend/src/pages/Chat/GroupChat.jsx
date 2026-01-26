@@ -28,8 +28,13 @@ export default function GroupChat() {
   useEffect(() => {
     joinGroupRoom(groupId);
     const off = onGroupMessage((msg) => {
-      if (msg.groupId !== groupId) return;
-      setMessages((prev) => [...prev, msg]);
+      if (!msg) return;
+      if (String(msg.groupId) !== String(groupId)) return;
+      setMessages((prev) => {
+        const id = msg.id || msg._id;
+        if (id && prev.some((m) => (m.id || m._id) === id)) return prev;
+        return [...prev, msg];
+      });
     });
     return () => {
       off?.();
@@ -68,7 +73,7 @@ export default function GroupChat() {
         ) : (
           messages.map((m, idx) => (
             <div key={m.id || idx} style={{ marginBottom: 8 }}>
-              <b>{m.senderName || "Member"}:</b> {m.text}
+              <b>{m.senderName || m.senderId || "Member"}:</b> {m.text}
             </div>
           ))
         )}
