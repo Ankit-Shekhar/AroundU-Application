@@ -21,8 +21,10 @@ export default function CommunityChat() {
   const [community, setCommunity] = useState(null);
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
+  const [mediaFile, setMediaFile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
 
   const canLoad = useMemo(() => ["sports", "fitness", "social"].includes(categoryKey), [categoryKey]);
 
@@ -84,25 +86,41 @@ export default function CommunityChat() {
     };
   }, [community?.id, joinCommunityRoom, leaveCommunityRoom, onCommunityMessage]);
 
-  const canSend = useMemo(() => text.trim().length > 0, [text]);
+  const canSend = useMemo(() => text.trim().length > 0 || !!mediaFile, [text, mediaFile]);
 
   async function send() {
     if (!community?.id) return;
     if (!canSend) return;
 
-    const messageText = text.trim();
-    setText("");
+    if (sending) return;
 
-    if (connected) {
+    const messageText = text.trim();
+    const file = mediaFile;
+
+    setText("");
+    setMediaFile(null);
+
+    // Text-only: use socket for realtime.
+    if (connected && !file) {
       sendCommunityMessage(community.id, messageText);
       return;
     }
 
     try {
-      const m = await messageService.sendCommunity(community.id, { text: messageText });
+      setSending(true);
+      const m = await messageService.sendCommunity(community.id, { text: messageText, mediaFile: file });
       setMessages((prev) => [...prev, m]);
     } catch {
       setError("Failed to send message.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function onComposerKeyDown(e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      send();
     }
   }
 
@@ -155,24 +173,104 @@ export default function CommunityChat() {
           <div>No messages yet. Start the conversation.</div>
         ) : (
           messages.map((m, idx) => (
-            <div key={m.id || m._id || idx} style={{ marginBottom: 8 }}>
-              <b>{m.senderName || m.senderId || "Member"}:</b> {m.text}
+            <div
+              key={m.id || m._id || idx}
+              style={{ marginBottom: 10, display: "flex", gap: 10, alignItems: "flex-start" }}
+            >
+              {(() => {
+                const senderObj = m?.senderId && typeof m.senderId === "object" ? m.senderId : null;
+                const name = m?.senderName || senderObj?.name;
+                const avatar = m?.senderAvatar || senderObj?.avatar;
+                const initial = String(name || "M").trim().charAt(0).toUpperCase() || "M";
+
+                return avatar ? (
+                  <img
+                    src={avatar}
+                    alt=""
+                    title={name || "Member"}
+                    style={{ width: 24, height: 24, borderRadius: "50%", objectFit: "cover", border: "1px solid #eee" }}
+                  />
+                ) : (
+                  <div
+                    title={name || "Member"}
+                    style={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: "50%",
+                      background: "#f1f5f9",
+                      border: "1px solid #e2e8f0",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 12,
+                      color: "#334155",
+                      flex: "0 0 auto",
+                    }}
+                  >
+                    {initial}
+                  </div>
+                );
+              })()}
+
+              <div style={{ flex: 1 }}>
+                {m.text ? <div style={{ whiteSpace: "pre-wrap" }}>{m.text}</div> : null}
+              {m.mediaUrl && (
+                <div style={{ marginTop: 6 }}>
+                  {m.mediaType === "image" ? (
+                    <img
+                      src={m.mediaUrl}
+                      alt="attachment"
+                      style={{ maxWidth: 320, width: "100%", borderRadius: 10, border: "1px solid #eee" }}
+                    />
+                  ) : m.mediaType === "video" ? (
+                    <video
+                      src={m.mediaUrl}
+                      controls
+                      style={{ maxWidth: 320, width: "100%", borderRadius: 10, border: "1px solid #eee" }}
+                    />
+                  ) : (
+                    <a href={m.mediaUrl} target="_blank" rel="noreferrer">
+                      Open attachment
+                    </a>
+                  )}
+                </div>
+              )}
+              </div>
             </div>
           ))
         )}
       </div>
 
-      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <input
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+        <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Message the community..."
-          style={{ flex: 1, padding: 10, borderRadius: 10, border: "1px solid #ccc" }}
-          disabled={!community?.id}
+          onKeyDown={onComposerKeyDown}
+          placeholder="Message the community... (Enter to send, Shift+Enter for new line)"
+          rows={2}
+          style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #ccc", resize: "vertical" }}
+          disabled={!community?.id || sending}
         />
-        <button onClick={send} disabled={!canSend || !community?.id}>
-          Send
-        </button>
+
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <input
+            type="file"
+            accept="image/*,video/*"
+            onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
+            disabled={!community?.id || sending}
+          />
+          {mediaFile && (
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <span style={{ fontSize: 12, color: "#555" }}>{mediaFile.name}</span>
+              <button type="button" onClick={() => setMediaFile(null)} disabled={sending}>
+                Remove
+              </button>
+            </div>
+          )}
+          <button onClick={send} disabled={!canSend || !community?.id || sending}>
+            {sending ? "Sending..." : "Send"}
+          </button>
+        </div>
       </div>
     </div>
   );

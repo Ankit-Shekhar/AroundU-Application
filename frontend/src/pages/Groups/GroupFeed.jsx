@@ -1,0 +1,187 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { groupService } from "../../services/group.service";
+import { postService } from "../../services/post.service";
+import PostCard from "../../components/posts/PostCard";
+
+export default function GroupFeed() {
+  const { groupId } = useParams();
+
+  const [group, setGroup] = useState(null);
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [caption, setCaption] = useState("");
+  const [mediaFile, setMediaFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+
+  const canSubmit = useMemo(() => !!mediaFile && !uploading, [mediaFile, uploading]);
+
+  async function refreshFeed() {
+    setError("");
+    try {
+      const feed = await postService.getFeed(groupId);
+      setPosts(Array.isArray(feed) ? feed : []);
+    } catch {
+      setError("Failed to load group feed.");
+      setPosts([]);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      setError("");
+      try {
+        const res = await groupService.getGroupDetails(groupId);
+        if (cancelled) return;
+        setGroup(res.group || null);
+
+        const feed = await postService.getFeed(groupId);
+        if (cancelled) return;
+        setPosts(Array.isArray(feed) ? feed : []);
+      } catch {
+        if (cancelled) return;
+        setError("Failed to load group feed.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [groupId]);
+
+  async function submitPost(e) {
+    e?.preventDefault?.();
+    if (!mediaFile) {
+      setError("Please select an image or video.");
+      return;
+    }
+
+    setUploading(true);
+    setError("");
+    try {
+      const form = new FormData();
+      form.append("groupId", groupId);
+      if (caption.trim()) form.append("caption", caption.trim());
+      form.append("media", mediaFile);
+
+      await postService.createPost(form);
+
+      setCaption("");
+      setMediaFile(null);
+      await refreshFeed();
+    } catch {
+      setError("Failed to create post.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function onCaptionKeyDown(e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (canSubmit) submitPost(e);
+    }
+  }
+
+  function onFileKeyDown(e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (canSubmit) submitPost(e);
+    }
+  }
+
+  return (
+    <div className="max-w-5xl mx-auto p-4">
+      <div className="bg-white shadow rounded-3xl p-6 md:p-8 space-y-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="inline-block rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-700">
+              Group feed
+            </p>
+            <h2 className="mt-2 text-2xl font-bold text-slate-900">{group?.name || "Group"}</h2>
+            <p className="mt-1 text-slate-600 text-sm">Posts shared in this group.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to={`/groups/${groupId}/chat`}
+              className="px-4 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100"
+            >
+              Chat
+            </Link>
+            <Link
+              to={`/groups/${groupId}`}
+              className="px-4 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100"
+            >
+              Details
+            </Link>
+          </div>
+        </div>
+
+        {error && <div className="bg-red-100 text-red-700 px-4 py-2 rounded-lg">{error}</div>}
+
+        <form onSubmit={submitPost} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <div className="text-sm font-semibold text-slate-900">Create a post</div>
+          <div className="mt-3 flex flex-col gap-3">
+            <input
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              onKeyDown={onCaptionKeyDown}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2"
+              placeholder="Caption (optional) — press Enter to post"
+              disabled={uploading}
+            />
+            <input
+              type="file"
+              accept="image/*,video/*"
+              onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
+              onKeyDown={onFileKeyDown}
+              disabled={uploading}
+            />
+            {mediaFile && (
+              <div className="text-xs text-slate-600">Selected: {mediaFile.name} (press Enter to post)</div>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={!canSubmit}
+                className="bg-blue-600 text-white px-4 py-2 rounded-full hover:bg-blue-700 disabled:opacity-50"
+              >
+                {uploading ? "Posting..." : "Post"}
+              </button>
+              <button
+                type="button"
+                onClick={refreshFeed}
+                className="px-4 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100"
+              >
+                Refresh
+              </button>
+            </div>
+          </div>
+        </form>
+
+        {loading ? (
+          <p className="text-gray-500">Loading feed…</p>
+        ) : posts.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <p className="text-slate-700 font-medium">No posts yet</p>
+            <p className="text-slate-600 text-sm mt-1">Be the first to post something.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {posts.map((p) => (
+              <PostCard key={p._id || p.id} post={p} canInteract />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

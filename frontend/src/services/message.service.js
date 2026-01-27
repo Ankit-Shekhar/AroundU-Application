@@ -30,14 +30,34 @@ export const messageService = {
     return { messages: Array.isArray(messages) ? messages.map(normalizeMessage) : [] };
   },
 
-  async send(groupId, { text }) {
-    const { data } = await api.post(API.MESSAGES.CREATE(groupId), { text });
+  async send(groupId, { text, mediaFile } = {}) {
+    const hasMedia = !!mediaFile;
+    const hasText = typeof text === "string" && text.trim().length > 0;
+
+    const payload = hasMedia ? (() => {
+      const form = new FormData();
+      if (hasText) form.append("text", text.trim());
+      form.append("media", mediaFile);
+      return form;
+    })() : { ...(hasText ? { text: text.trim() } : {}) };
+
+    const { data } = await api.post(API.MESSAGES.CREATE(groupId), payload);
     const message = unwrapApiResponse(data);
     return normalizeMessage(message);
   },
 
-  async sendCommunity(communityId, { text }) {
-    const { data } = await api.post(API.MESSAGES.COMMUNITY_CREATE(communityId), { text });
+  async sendCommunity(communityId, { text, mediaFile } = {}) {
+    const hasMedia = !!mediaFile;
+    const hasText = typeof text === "string" && text.trim().length > 0;
+
+    const payload = hasMedia ? (() => {
+      const form = new FormData();
+      if (hasText) form.append("text", text.trim());
+      form.append("media", mediaFile);
+      return form;
+    })() : { ...(hasText ? { text: text.trim() } : {}) };
+
+    const { data } = await api.post(API.MESSAGES.COMMUNITY_CREATE(communityId), payload);
     const message = unwrapApiResponse(data);
     return normalizeMessage(message);
   },

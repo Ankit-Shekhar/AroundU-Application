@@ -13,6 +13,7 @@ import LocationPermission from "../pages/Onboarding/LocationPermission";
 import GroupList from "../pages/Groups/GroupList";
 import CreateGroup from "../pages/Groups/CreateGroup";
 import GroupDetails from "../pages/Groups/GroupDetails";
+import GroupFeed from "../pages/Groups/GroupFeed";
 import GroupChat from "../pages/Chat/GroupChat";
 import Profile from "../pages/Profile/Profile";
 import CommunityFeed from "../pages/Community/CommunityFeed";
@@ -104,6 +105,15 @@ export default function AppRoutes() {
         element={
           <PrivateRoute>
             <GroupDetails />
+          </PrivateRoute>
+        }
+      />
+
+      <Route
+        path="/groups/:groupId/feed"
+        element={
+          <PrivateRoute>
+            <GroupFeed />
           </PrivateRoute>
         }
       />

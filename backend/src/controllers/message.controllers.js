@@ -5,6 +5,7 @@ import Message from "../models/message.model.js";
 import GroupMember from "../models/groupMember.model.js";
 import CommunityMember from "../models/communityMember.model.js";
 import { getIO } from "../sockets/index.js";
+import { uploadOnCloudinary } from "../utils/cloudinary.js";
 
 // 1️⃣ getGroupMessages
 const getGroupMessages = asyncHandler(async (req, res) => {
@@ -26,7 +27,9 @@ const getGroupMessages = asyncHandler(async (req, res) => {
 	}
 
 	// Fetch messages sorted ascending by time
-	const messages = await Message.find({ groupId }).sort({ createdAt: 1 });
+	const messages = await Message.find({ groupId })
+		.populate({ path: "senderId", select: "name avatar" })
+		.sort({ createdAt: 1 });
 
 	return res
 		.status(200)
@@ -52,7 +55,9 @@ const getCommunityMessages = asyncHandler(async (req, res) => {
 		throw new ApiError(403, "You are not a member of this community");
 	}
 
-	const messages = await Message.find({ communityId }).sort({ createdAt: 1 });
+	const messages = await Message.find({ communityId })
+		.populate({ path: "senderId", select: "name avatar" })
+		.sort({ createdAt: 1 });
 
 	return res
 		.status(200)
@@ -75,8 +80,12 @@ const createMessage = asyncHandler(async (req, res) => {
 	}
 
 	const textValid = typeof text === "string" && text.trim().length > 0;
-	if (!textValid) {
-		throw new ApiError(400, "Message text is required");
+	const localPath = req.file?.path;
+	const mime = req.file?.mimetype;
+	const hasMedia = Boolean(localPath && mime);
+
+	if (!textValid && !hasMedia) {
+		throw new ApiError(400, "Message text or media is required");
 	}
 
 	// Verify membership
@@ -85,7 +94,26 @@ const createMessage = asyncHandler(async (req, res) => {
 		throw new ApiError(403, "You are not a member of this group");
 	}
 
-	const message = await Message.create({ groupId, senderId: userId, text: text.trim() });
+	let mediaUrl;
+	let mediaType;
+	if (hasMedia) {
+		if (mime.startsWith("image/")) mediaType = "image";
+		else if (mime.startsWith("video/")) mediaType = "video";
+		else throw new ApiError(400, "Only image or video media are supported");
+
+		const uploaded = await uploadOnCloudinary(localPath);
+		if (!uploaded?.url) throw new ApiError(500, "Error while uploading media");
+		mediaUrl = uploaded.url;
+	}
+
+	let message = await Message.create({
+		groupId,
+		senderId: userId,
+		...(textValid ? { text: text.trim() } : {}),
+		...(mediaUrl ? { mediaUrl, mediaType } : {}),
+	});
+
+	message = await message.populate({ path: "senderId", select: "name avatar" });
 
 	// Emit newMessage to group room (non-blocking)
 	try {
@@ -116,8 +144,12 @@ const createCommunityMessage = asyncHandler(async (req, res) => {
 	}
 
 	const textValid = typeof text === "string" && text.trim().length > 0;
-	if (!textValid) {
-		throw new ApiError(400, "Message text is required");
+	const localPath = req.file?.path;
+	const mime = req.file?.mimetype;
+	const hasMedia = Boolean(localPath && mime);
+
+	if (!textValid && !hasMedia) {
+		throw new ApiError(400, "Message text or media is required");
 	}
 
 	const membership = await CommunityMember.findOne({ userId, communityId });
@@ -125,7 +157,26 @@ const createCommunityMessage = asyncHandler(async (req, res) => {
 		throw new ApiError(403, "You are not a member of this community");
 	}
 
-	const message = await Message.create({ communityId, senderId: userId, text: text.trim() });
+	let mediaUrl;
+	let mediaType;
+	if (hasMedia) {
+		if (mime.startsWith("image/")) mediaType = "image";
+		else if (mime.startsWith("video/")) mediaType = "video";
+		else throw new ApiError(400, "Only image or video media are supported");
+
+		const uploaded = await uploadOnCloudinary(localPath);
+		if (!uploaded?.url) throw new ApiError(500, "Error while uploading media");
+		mediaUrl = uploaded.url;
+	}
+
+	let message = await Message.create({
+		communityId,
+		senderId: userId,
+		...(textValid ? { text: text.trim() } : {}),
+		...(mediaUrl ? { mediaUrl, mediaType } : {}),
+	});
+
+	message = await message.populate({ path: "senderId", select: "name avatar" });
 
 	try {
 		const io = getIO();

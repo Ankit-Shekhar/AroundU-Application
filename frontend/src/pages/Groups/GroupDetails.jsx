@@ -116,6 +116,12 @@ export default function GroupDetails() {
               {joining ? "Joining..." : "Join group"}
             </button>
             <Link
+              to={`/groups/${groupId}/feed`}
+              className="px-4 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100"
+            >
+              Open group feed
+            </Link>
+            <Link
               to={`/groups/${groupId}/chat`}
               className="px-4 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100"
             >
