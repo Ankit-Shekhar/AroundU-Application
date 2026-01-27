@@ -7,14 +7,26 @@ export const API = {
     LOGIN: "/users/login",
     LOGOUT: "/users/logout",
     REFRESH: "/users/refresh-token",
+    FORGOT_PASSWORD: "/users/forgot-password",
+    UPDATE_PASSWORD: "/users/update-user-password",
     ME: "/users/fetch-current-user-details",
     UPDATE_LOCATION: "/users/update-location",
+    UPDATE_ACCOUNT: "/users/update-account-details",
+    UPDATE_AVATAR: "/users/update-avatar",
   },
 
   GROUP: {
     CREATE: "/group/create-new-group",
-    DEFAULTS: "/group/get-all-defaults-groups",
     NEARBY: "/group/get-nearby-groups",
+  },
+
+  COMMUNITIES: {
+    SPORTS: "/communities/sports",
+    FITNESS: "/communities/fitness",
+    SOCIAL: "/communities/social",
+    MY: "/communities/my-communities",
+    JOIN: (category) => `/communities/${category}/join`,
+    LEAVE: (category) => `/communities/${category}/leave`,
   },
 
   GROUP_MEMBER: {
@@ -26,6 +38,7 @@ export const API = {
   POSTS: {
     CREATE: "/post/create-post",
     FEED: (groupId) => `/post/${groupId}/get-group-posts`,
+    COMMUNITY_FEED: (communityId) => `/post/${communityId}/get-community-posts`,
   },
 
   LIKE: {

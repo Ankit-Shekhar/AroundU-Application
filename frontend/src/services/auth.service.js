@@ -48,4 +48,17 @@ export const authService = {
     const { data } = await api.post(API.USERS.LOGOUT);
     return unwrapApiResponse(data);
   },
+
+  async forgotPassword({ email, newPassword }) {
+    const { data } = await api.post(API.USERS.FORGOT_PASSWORD, {
+      email,
+      newPassword,
+    });
+    return unwrapApiResponse(data);
+  },
+
+  async refreshToken(refreshToken) {
+    const { data } = await api.post(API.USERS.REFRESH, { refreshToken });
+    return unwrapApiResponse(data);
+  },
 };

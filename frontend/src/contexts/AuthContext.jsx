@@ -1,4 +1,4 @@
-
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useEffect, useMemo, useState } from "react";
 import { AUTH_STORAGE_KEYS, setAuthToken } from "../config/api";
 import { authService } from "../services/auth.service";
@@ -35,7 +35,7 @@ export default function AuthProvider({ children }) {
       const me = await authService.me();
       // Backend returns the user object as data.
       setUser(me);
-    } catch (e) {
+    } catch {
       setUser(null);
       setToken(null);
       setAuthToken(null);
@@ -62,6 +62,11 @@ export default function AuthProvider({ children }) {
       token,
       isAuthed,
       loading,
+      async refreshMe() {
+        const me = await authService.me();
+        setUser(me);
+        return me;
+      },
       async login({ email, password }) {
         const res = await authService.login({ email, password });
 

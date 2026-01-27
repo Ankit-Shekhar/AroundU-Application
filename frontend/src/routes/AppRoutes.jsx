@@ -8,11 +8,14 @@ import Home from "../pages/Home/Home";
 import Dashboard from "../pages/Home/Dashboard"; // new real dashboard
 import Login from "../pages/Auth/Login";
 import Register from "../pages/Auth/Register";
+import ForgotPassword from "../pages/Auth/ForgotPassword";
 import LocationPermission from "../pages/Onboarding/LocationPermission";
 import GroupList from "../pages/Groups/GroupList";
 import CreateGroup from "../pages/Groups/CreateGroup";
 import GroupDetails from "../pages/Groups/GroupDetails";
 import GroupChat from "../pages/Chat/GroupChat";
+import Profile from "../pages/Profile/Profile";
+import CommunityFeed from "../pages/Community/CommunityFeed";
 
 export default function AppRoutes() {
   return (
@@ -21,6 +24,7 @@ export default function AppRoutes() {
 
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
 
       <Route
         path="/onboarding/location"
@@ -41,6 +45,15 @@ export default function AppRoutes() {
       />
 
       <Route
+        path="/profile"
+        element={
+          <PrivateRoute>
+            <Profile />
+          </PrivateRoute>
+        }
+      />
+
+      <Route
         path="/groups"
         element={
           <PrivateRoute>
@@ -48,6 +61,16 @@ export default function AppRoutes() {
           </PrivateRoute>
         }
       />
+
+      <Route
+        path="/communities/:category"
+        element={
+          <PrivateRoute>
+            <CommunityFeed />
+          </PrivateRoute>
+        }
+      />
+
       <Route
         path="/groups/create"
         element={

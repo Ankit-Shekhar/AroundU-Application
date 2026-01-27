@@ -23,12 +23,6 @@ function normalizeGroups(groups) {
 }
 
 export const groupService = {
-  async getDefaultGroups() {
-    const { data } = await api.get(API.GROUP.DEFAULTS);
-    const groups = unwrapApiResponse(data);
-    return { groups: normalizeGroups(groups) };
-  },
-
   async getNearbyGroups({ radiusKm = 10 } = {}) {
     const { data } = await api.get(API.GROUP.NEARBY, {
       params: { radius: radiusKm },
@@ -72,10 +66,6 @@ export const groupService = {
     const mine = await safe(() => this.getMyGroups());
     const fromMine = mine?.groups?.find((g) => String(g.id) === idStr);
     if (fromMine) return { group: fromMine };
-
-    const defaults = await safe(() => this.getDefaultGroups());
-    const fromDefaults = defaults?.groups?.find((g) => String(g.id) === idStr);
-    if (fromDefaults) return { group: fromDefaults };
 
     const nearby = await safe(() => this.getNearbyGroups());
     const fromNearby = nearby?.groups?.find((g) => String(g.id) === idStr);

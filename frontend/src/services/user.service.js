@@ -17,4 +17,27 @@ export const userService = {
     });
     return unwrapApiResponse(data);
   },
+
+  async updateAccountDetails({ fullName, email }) {
+    const { data } = await api.patch(API.USERS.UPDATE_ACCOUNT, {
+      fullName,
+      email,
+    });
+    return unwrapApiResponse(data);
+  },
+
+  async updatePassword({ oldPassword, newPassword }) {
+    const { data } = await api.post(API.USERS.UPDATE_PASSWORD, {
+      oldPassword,
+      newPassword,
+    });
+    return unwrapApiResponse(data);
+  },
+
+  async updateAvatar(avatarFile) {
+    const form = new FormData();
+    form.append("avatar", avatarFile);
+    const { data } = await api.patch(API.USERS.UPDATE_AVATAR, form);
+    return unwrapApiResponse(data);
+  },
 };

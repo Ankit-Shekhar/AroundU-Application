@@ -14,6 +14,11 @@ export const postService = {
     const { data } = await api.get(API.POSTS.FEED(groupId));
     return unwrapApiResponse(data);
   },
+
+  async getCommunityFeed(communityId) {
+    const { data } = await api.get(API.POSTS.COMMUNITY_FEED(communityId));
+    return unwrapApiResponse(data);
+  },
   // payload should be FormData with fields: groupId, caption, media
   async createPost(payload) {
     const { data } = await api.post(API.POSTS.CREATE, payload);

@@ -1,4 +1,4 @@
-
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { createSocket } from "../config/socket";
 
@@ -6,7 +6,8 @@ export const SocketContext = createContext(null);
 
 export default function SocketProvider({ token, isAuthed, children }) {
   const socketRef = useRef(null);
-  const [connected, setConnected] = useState(false);
+  const [socketConnected, setSocketConnected] = useState(false);
+  const connected = isAuthed && socketConnected;
 
   useEffect(() => {
     if (!isAuthed) {
@@ -14,25 +15,27 @@ export default function SocketProvider({ token, isAuthed, children }) {
         socketRef.current.disconnect();
         socketRef.current = null;
       }
-      setConnected(false);
       return;
     }
 
     // Create and connect after login
     socketRef.current = createSocket(token);
-    const socket = socketRef.current;
+    const nextSocket = socketRef.current;
 
-    socket.on("connect", () => setConnected(true));
-    socket.on("disconnect", () => setConnected(false));
-    socket.on("connect_error", () => setConnected(false));
+    nextSocket.on("connect", () => setSocketConnected(true));
+    nextSocket.on("disconnect", () => setSocketConnected(false));
+    nextSocket.on("connect_error", () => setSocketConnected(false));
 
-    socket.connect();
+    nextSocket.connect();
 
     return () => {
-      socket.off("connect");
-      socket.off("disconnect");
-      socket.off("connect_error");
-      socket.disconnect();
+      nextSocket.disconnect();
+      nextSocket.off("connect");
+      nextSocket.off("disconnect");
+      nextSocket.off("connect_error");
+      if (socketRef.current === nextSocket) {
+        socketRef.current = null;
+      }
     };
   }, [isAuthed, token]);
 
@@ -49,7 +52,6 @@ export default function SocketProvider({ token, isAuthed, children }) {
 
   const value = useMemo(
     () => ({
-      socket: socketRef.current,
       connected,
       joinGroupRoom(groupId) {
         socketRef.current?.emit("joinGroup", { groupId });

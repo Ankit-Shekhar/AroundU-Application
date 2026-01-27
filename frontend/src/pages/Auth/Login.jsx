@@ -81,6 +81,12 @@ export default function Login() {
           >
             {loading ? "Signing in…" : "Login"}
           </button>
+
+          <div className="text-center text-sm text-slate-600">
+            <Link to="/forgot-password" className="font-semibold text-blue-600 hover:underline">
+              Forgot password?
+            </Link>
+          </div>
         </form>
 
         {/* Footer */}

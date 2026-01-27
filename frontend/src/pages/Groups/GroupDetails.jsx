@@ -17,7 +17,7 @@ export default function GroupDetails() {
       try {
         const res = await groupService.getGroupDetails(groupId);
         setGroup(res.group);
-      } catch (e) {
+      } catch {
         setError("Failed to load group.");
       } finally {
         setLoading(false);
@@ -34,7 +34,7 @@ export default function GroupDetails() {
       const res = await groupService.getGroupDetails(groupId);
       setGroup(res.group);
       alert("You joined this group (mock).");
-    } catch (e) {
+    } catch {
       setError("Join failed.");
     } finally {
       setJoining(false);

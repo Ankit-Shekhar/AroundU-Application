@@ -5,6 +5,7 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { uploadOnCloudinary, deleteFromCloudinary } from "../utils/cloudinary.js";
 import { User } from "../models/user.model.js";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
 // writing "generateAccessAndRefreshTokens" function to generate them and use below.
 // we dont use "asyncHandler" here because this function is not a controller function, its just a utility function to generate tokens that is going to be used in other controllers.
@@ -212,8 +213,15 @@ const getMyProfile = asyncHandler(async (req, res) => {
 const updateAccountDetails = asyncHandler(async (req, res) => {
   // here the developers allow what data must be given access to the user to modify. Here i am allowing "fullName, email"
   // taking this data from frontend
-  const { fullName, email } = req.body
-  if (!fullName || !email) {
+  const { fullName, name, email } = req.body
+
+  const resolvedName = typeof fullName === "string" && fullName.trim()
+    ? fullName.trim()
+    : (typeof name === "string" ? name.trim() : "")
+
+  const resolvedEmail = typeof email === "string" ? email.trim().toLowerCase() : ""
+
+  if (!resolvedName || !resolvedEmail) {
     throw new ApiError(400, "All fields are required")
   }
 
@@ -221,9 +229,9 @@ const updateAccountDetails = asyncHandler(async (req, res) => {
     req.user?._id,
     {
       $set:
-      {   // here left side "fullName:" is whats their in Db and right side "fullName" is what we will provide from frontend and same for email.
-        fullName: fullName,
-        email: email
+      {
+        name: resolvedName,
+        email: resolvedEmail
       }
     },
     { new: true }
@@ -292,7 +300,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     }
 
     // Issue new tokens
-    const { accessToken, newRefreshToken } = await generateAccessAndRefreshTokens(user._id)
+    const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(user._id)
 
     // Persist new refresh token (rotation) - generateAccessAndRefreshTokens already saved it
     /*
@@ -317,8 +325,14 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     return res
       .status(200)
       .cookie("accessToken", accessToken, cookieOptions)
-      .cookie("refreshToken", newRefreshToken, cookieOptions)
-      .json(new ApiResponse(200, "Access token refreshed successfully", { accessToken, newRefreshToken }))
+      .cookie("refreshToken", refreshToken, cookieOptions)
+      .json(
+        new ApiResponse(200, "Access token refreshed successfully", {
+          accessToken,
+          refreshToken,
+          newRefreshToken: refreshToken,
+        })
+      )
   } catch (error) {
     throw new ApiError(401, error?.message || "Invalid refresh token")
   }
@@ -354,12 +368,15 @@ const changeCurrentPassword = asyncHandler(async (req, res) => {
 // this functionality will be used while logging in , if the user forgets there password the the frontend will create a "forgot password / reset password" button and call this controller through route.
 const forgotPassword = asyncHandler(async (req, res) => {
   // accessing old and new password from req.body
-  const { username, email, newPassword } = req.body
+  const { email, newPassword } = req.body || {}
 
-  // getting access to all the details of the user, here we are not excluding password and refreshToken, so we have access to them as well.
-  const user = await User.findOne({
-    $or: [{ username }, { email }]
-  })
+  const resolvedEmail = typeof email === "string" ? email.trim().toLowerCase() : ""
+  if (!resolvedEmail) {
+    throw new ApiError(400, "Email is required")
+  }
+
+  // Find user by email (simple flow)
+  const user = await User.findOne({ email: resolvedEmail })
 
   if (!user) {
     throw new ApiError(404, "User does not exist")
@@ -369,8 +386,8 @@ const forgotPassword = asyncHandler(async (req, res) => {
     throw new ApiError(400, "New password must be a string")
   }
 
-  if (user.username !== username || user.email !== email) {
-    throw new ApiError(400, "Provided username or email doesn't match, please retry.")
+  if (!newPassword.trim()) {
+    throw new ApiError(400, "New password is required")
   }
 
   // updating Db's password field with newPassword.
