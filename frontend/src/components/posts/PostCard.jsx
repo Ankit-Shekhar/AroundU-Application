@@ -94,6 +94,23 @@ export default function PostCard({ post, canInteract = true }) {
 		);
 	}
 
+	function CommentIcon({ className = "" }) {
+		return (
+			<svg
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				strokeWidth="1.8"
+				strokeLinecap="round"
+				strokeLinejoin="round"
+				className={className}
+				aria-hidden="true"
+			>
+				<path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
+			</svg>
+		);
+	}
+
 	return (
 		<div ref={cardRef} className="rounded-2xl border border-slate-200 p-4 max-w-md mx-auto">
 			<div className="text-slate-900 font-semibold">{post?.caption || "Post"}</div>
@@ -140,7 +157,10 @@ export default function PostCard({ post, canInteract = true }) {
 					onClick={() => setCommentsOpen((v) => !v)}
 					className="px-3 py-1 rounded-full border border-slate-300 text-slate-700 hover:bg-slate-50"
 				>
-					{commentsOpen ? "Hide comments" : "Comments"}
+					<span className="inline-flex items-center gap-2">
+						<CommentIcon className="h-4 w-4" />
+						<span className="text-sm">{commentsOpen ? "Hide comments" : "Comments"}</span>
+					</span>
 				</button>
 
 				<div className="text-xs text-slate-500">Likes: {likesCount}</div>

@@ -61,7 +61,21 @@ export default function CommentBox({ postId, disabled = false }) {
 	return (
 		<div ref={boxRef} className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
 			<div className="flex items-center justify-between gap-3">
-				<div className="text-sm font-semibold text-slate-900">Comments</div>
+				<div className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="1.8"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+						className="h-4 w-4"
+						aria-hidden="true"
+					>
+						<path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
+					</svg>
+					<span>Comments</span>
+				</div>
 			</div>
 
 			{error && <div className="mt-2 text-sm text-red-700">{error}</div>}
