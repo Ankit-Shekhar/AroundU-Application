@@ -3,7 +3,10 @@ import { ApiError } from "../utils/ApiErrors.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import Group from "../models/group.model.js";
 import GroupMember from "../models/groupMember.model.js";
+import Community from "../models/community.model.js";
 import { User } from "../models/user.model.js";
+import CommunityMember from "../models/communityMember.model.js";
+import { ensureDefaultCommunity } from "../utils/communities.js";
 
 // 1️⃣ createGroup
 const createGroup = asyncHandler(async (req, res) => {
@@ -51,22 +54,24 @@ const createGroup = asyncHandler(async (req, res) => {
   // Insert creator into GroupMember
   await GroupMember.create({ userId: creatorId, groupId: group._id });
 
+  // Ensure default community exists and link group + creator to it
+  const community = await ensureDefaultCommunity(category);
+  // Add group to community (idempotent)
+  await Community.updateOne(
+    { _id: community._id },
+    { $addToSet: { groups: group._id } }
+  );
+  // Join creator to community (idempotent)
+  const already = await CommunityMember.findOne({ userId: creatorId, communityId: community._id });
+  if (!already) {
+    await CommunityMember.create({ userId: creatorId, communityId: community._id });
+  }
+
   const createdGroup = await Group.findById(group._id);
 
   return res
     .status(201)
     .json(new ApiResponse(201, "Group created successfully", createdGroup));
-});
-
-// 2️⃣ getDefaultGroups
-const getDefaultGroups = asyncHandler(async (_req, res) => {
-  const groups = await Group.find({ isDefault: true })
-    .limit(3)
-    .sort({ createdAt: -1 });
-
-  return res
-    .status(200)
-    .json(new ApiResponse(200, "Default groups fetched", groups));
 });
 
 // 3️⃣ getNearbyGroups
@@ -112,6 +117,5 @@ const getNearbyGroups = asyncHandler(async (req, res) => {
 
 export {
   createGroup,
-  getDefaultGroups,
   getNearbyGroups
 };

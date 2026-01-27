@@ -4,6 +4,8 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import mongoose from "mongoose";
 import Post from "../models/post.model.js";
 import { Comment } from "../models/comment.model.js";
+import GroupMember from "../models/groupMember.model.js";
+import CommunityMember from "../models/communityMember.model.js";
 import { getIO } from "../sockets/index.js";
 
 // 1️⃣ addComment
@@ -36,6 +38,19 @@ const addComment = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Post not found");
   }
 
+  // Ensure commenter can access the post's parent
+  if (post.groupId) {
+    const isMember = await GroupMember.exists({ userId, groupId: post.groupId });
+    if (!isMember) throw new ApiError(403, "You are not a member of this group");
+  }
+  if (post.communityId) {
+    const isMember = await CommunityMember.exists({ userId, communityId: post.communityId });
+    if (!isMember) throw new ApiError(403, "You are not a member of this community");
+  }
+  if (!post.groupId && !post.communityId) {
+    throw new ApiError(400, "Post is not linked to a group or community");
+  }
+
   const comment = await Comment.create({
     postId: postObjectId,
     userId,
@@ -45,10 +60,13 @@ const addComment = asyncHandler(async (req, res) => {
   // Optional: emit newComment to the group's room
   try {
     const io = getIO();
-    const postGroup = await Post.findById(postObjectId).select("groupId");
-    if (postGroup?.groupId) {
-      io.to(String(postGroup.groupId)).emit("newComment", { postId: String(postId), comment });
-    }
+    const roomId = String(post.groupId || post.communityId);
+    io.to(roomId).emit("newComment", {
+      postId: String(postId),
+      comment,
+      ...(post.groupId ? { groupId: String(post.groupId) } : {}),
+      ...(post.communityId ? { communityId: String(post.communityId) } : {}),
+    });
   } catch (_) {
     // ignore socket errors
   }

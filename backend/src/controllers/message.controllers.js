@@ -3,6 +3,7 @@ import { ApiError } from "../utils/ApiErrors.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import Message from "../models/message.model.js";
 import GroupMember from "../models/groupMember.model.js";
+import CommunityMember from "../models/communityMember.model.js";
 import { getIO } from "../sockets/index.js";
 
 // 1️⃣ getGroupMessages
@@ -30,6 +31,32 @@ const getGroupMessages = asyncHandler(async (req, res) => {
 	return res
 		.status(200)
 		.json(new ApiResponse(200, "Messages fetched successfully", messages));
+});
+
+
+// 1️⃣b getCommunityMessages
+const getCommunityMessages = asyncHandler(async (req, res) => {
+	const { communityId } = req.params || {};
+
+	const userId = await req.user?._id;
+	if (!userId) {
+		throw new ApiError(401, "Unauthorized");
+	}
+
+	if (!communityId) {
+		throw new ApiError(400, "communityId is required");
+	}
+
+	const membership = await CommunityMember.findOne({ userId, communityId });
+	if (!membership) {
+		throw new ApiError(403, "You are not a member of this community");
+	}
+
+	const messages = await Message.find({ communityId }).sort({ createdAt: 1 });
+
+	return res
+		.status(200)
+		.json(new ApiResponse(200, "Community messages fetched successfully", messages));
 });
 
 
@@ -73,4 +100,43 @@ const createMessage = asyncHandler(async (req, res) => {
 		.json(new ApiResponse(201, "Message created", message));
 });
 
-export { createMessage, getGroupMessages };
+
+// 2️⃣b createCommunityMessage (REST source of truth)
+const createCommunityMessage = asyncHandler(async (req, res) => {
+	const { text } = req.body || {};
+	const { communityId } = req.params || {};
+
+	const userId = await req.user?._id;
+	if (!userId) {
+		throw new ApiError(401, "Unauthorized");
+	}
+
+	if (!communityId) {
+		throw new ApiError(400, "communityId is required");
+	}
+
+	const textValid = typeof text === "string" && text.trim().length > 0;
+	if (!textValid) {
+		throw new ApiError(400, "Message text is required");
+	}
+
+	const membership = await CommunityMember.findOne({ userId, communityId });
+	if (!membership) {
+		throw new ApiError(403, "You are not a member of this community");
+	}
+
+	const message = await Message.create({ communityId, senderId: userId, text: text.trim() });
+
+	try {
+		const io = getIO();
+		io.to(String(communityId)).emit("newMessage", { communityId: String(communityId), message });
+	} catch (_) {
+		// ignore socket errors
+	}
+
+	return res
+		.status(201)
+		.json(new ApiResponse(201, "Community message created", message));
+});
+
+export { createMessage, getGroupMessages, getCommunityMessages, createCommunityMessage };

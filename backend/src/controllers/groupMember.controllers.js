@@ -3,6 +3,9 @@ import { ApiError } from "../utils/ApiErrors.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import Group from "../models/group.model.js";
 import GroupMember from "../models/groupMember.model.js";
+import Community from "../models/community.model.js";
+import CommunityMember from "../models/communityMember.model.js";
+import { ensureDefaultCommunity } from "../utils/communities.js";
 
 // 1️⃣ joinGroup
 const joinGroup = asyncHandler(async (req, res) => {
@@ -28,6 +31,17 @@ const joinGroup = asyncHandler(async (req, res) => {
 	}
 
 	const membership = await GroupMember.create({ userId, groupId: groupId });
+
+	// Auto-join the category's default community as well
+	const category = group?.category;
+	if (category && ["sports", "fitness", "social"].includes(category)) {
+		const community = await ensureDefaultCommunity(category);
+		await Community.updateOne({ _id: community._id }, { $addToSet: { groups: group._id } });
+		const existingCommunityMembership = await CommunityMember.findOne({ userId, communityId: community._id });
+		if (!existingCommunityMembership) {
+			await CommunityMember.create({ userId, communityId: community._id });
+		}
+	}
 
 	// Increment member count (noop if schema does not define the field)
 	await Group.updateOne({ _id: groupId }, { $inc: { memberCount: 1 } });

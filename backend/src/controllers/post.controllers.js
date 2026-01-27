@@ -3,27 +3,41 @@ import { ApiError } from "../utils/ApiErrors.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import Post from "../models/post.model.js";
 import GroupMember from "../models/groupMember.model.js";
+import CommunityMember from "../models/communityMember.model.js";
 import mongoose from "mongoose";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
 import { getIO } from "../sockets/index.js";
 
 // 1️⃣ createPost
 const createPost = asyncHandler(async (req, res) => {
-  const { groupId, caption } = req.body || {};
+  const { groupId, communityId, caption } = req.body || {};
 
   const userId = await req.user?._id;
   if (!userId) {
     throw new ApiError(401, "Unauthorized");
   }
 
-  if (!groupId) {
-    throw new ApiError(400, "groupId is required");
+  const hasGroup = Boolean(groupId);
+  const hasCommunity = Boolean(communityId);
+  if (!hasGroup && !hasCommunity) {
+    throw new ApiError(400, "groupId or communityId is required");
+  }
+  if (hasGroup && hasCommunity) {
+    throw new ApiError(400, "Provide only one: groupId or communityId");
   }
 
-  // Verify group membership
-  const membership = await GroupMember.findOne({ userId, groupId });
-  if (!membership) {
-    throw new ApiError(403, "You are not a member of this group");
+  if (hasGroup) {
+    const membership = await GroupMember.findOne({ userId, groupId });
+    if (!membership) {
+      throw new ApiError(403, "You are not a member of this group");
+    }
+  }
+
+  if (hasCommunity) {
+    const membership = await CommunityMember.findOne({ userId, communityId });
+    if (!membership) {
+      throw new ApiError(403, "You are not a member of this community");
+    }
   }
 
   // Media from multer
@@ -49,17 +63,22 @@ const createPost = asyncHandler(async (req, res) => {
 
   // Save post
   const post = await Post.create({
-    groupId,
+    ...(hasGroup ? { groupId } : {}),
+    ...(hasCommunity ? { communityId } : {}),
     userId,
     caption,
     mediaUrl: uploaded.url,
     mediaType,
   });
 
-  // Emit newPost to the group's room (non-blocking)
+  // Emit newPost to the room (non-blocking)
   try {
     const io = getIO();
-    io.to(String(groupId)).emit("newPost", { groupId: String(groupId), post });
+    const roomId = String(hasGroup ? groupId : communityId);
+    io.to(roomId).emit(
+      "newPost",
+      hasGroup ? { groupId: String(groupId), post } : { communityId: String(communityId), post }
+    );
   } catch (_) {
     // ignore socket errors
   }
@@ -104,4 +123,39 @@ const getGroupPosts = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, "Group feed fetched", feed));
 });
 
-export { createPost, getGroupPosts };
+
+// 3️⃣ getCommunityPosts
+const getCommunityPosts = asyncHandler(async (req, res) => {
+  const { communityId } = req.params || {};
+  if (!communityId) {
+    throw new ApiError(400, "communityId is required");
+  }
+
+  let communityObjectId;
+  try {
+    communityObjectId = new mongoose.Types.ObjectId(communityId);
+  } catch (_) {
+    throw new ApiError(400, "Invalid communityId");
+  }
+
+  const feed = await Post.aggregate([
+    { $match: { communityId: communityObjectId } },
+    {
+      $lookup: {
+        from: "likes",
+        localField: "_id",
+        foreignField: "postId",
+        as: "likes",
+      },
+    },
+    { $addFields: { likesCount: { $size: "$likes" } } },
+    { $project: { likes: 0 } },
+    { $sort: { createdAt: -1 } },
+  ]);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, "Community feed fetched", feed));
+});
+
+export { createPost, getGroupPosts, getCommunityPosts };

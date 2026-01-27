@@ -36,6 +36,7 @@ import likeRouter from './routes/like.routes.js'
 import groupMemberRouter from './routes/groupMember.routes.js'
 import groupRouter from './routes/group.routes.js'
 import commentRouter from './routes/comment.routes.js'
+import communitiesRouter from './routes/communities.routes.js'
 
 //before when we satrted the course we had all the routes and their controllers in a single file only, but now since we have separated routes and controllers into different files, we have to import the routes here in app.js as middlewares.
 //as now we have separated routes and controllers, so we have to import the routes as Middlewares, and so we use "app.use()"
@@ -49,4 +50,5 @@ app.use("/api/v1/like", likeRouter)
 app.use("/api/v1/groupMember", groupMemberRouter)
 app.use("/api/v1/group", groupRouter)
 app.use("/api/v1/comment", commentRouter)
+app.use("/api/v1/communities", communitiesRouter)
 export { app }

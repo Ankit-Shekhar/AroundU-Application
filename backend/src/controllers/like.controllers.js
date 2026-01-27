@@ -6,6 +6,8 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import mongoose from "mongoose";
 import { Like } from "../models/like.model.js";
 import Post from "../models/post.model.js";
+import GroupMember from "../models/groupMember.model.js";
+import CommunityMember from "../models/communityMember.model.js";
 import { getIO } from "../sockets/index.js";
 
 // 1️⃣ toggleLike
@@ -28,6 +30,27 @@ const toggleLike = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Invalid postId");
   }
 
+  const post = await Post.findById(postObjectId).select("groupId communityId");
+  if (!post) {
+    throw new ApiError(404, "Post not found");
+  }
+
+  const parentGroupId = post?.groupId ? String(post.groupId) : null;
+  const parentCommunityId = post?.communityId ? String(post.communityId) : null;
+  if (!parentGroupId && !parentCommunityId) {
+    throw new ApiError(400, "Post is not linked to a group or community");
+  }
+
+  if (parentGroupId) {
+    const isMember = await GroupMember.exists({ userId, groupId: post.groupId });
+    if (!isMember) throw new ApiError(403, "You are not a member of this group");
+  }
+
+  if (parentCommunityId) {
+    const isMember = await CommunityMember.exists({ userId, communityId: post.communityId });
+    if (!isMember) throw new ApiError(403, "You are not a member of this community");
+  }
+
   const existing = await Like.findOne({ postId: postObjectId, userId });
   if (existing) {
     await Like.deleteOne({ _id: existing._id });
@@ -37,13 +60,16 @@ const toggleLike = asyncHandler(async (req, res) => {
 
   const count = await Like.countDocuments({ postId: postObjectId });
 
-  // Emit postLiked to the group's room (lookup groupId from post)
+  // Emit postLiked to the room
   try {
-    const post = await Post.findById(postObjectId).select("groupId");
-    if (post?.groupId) {
-      const io = getIO();
-      io.to(String(post.groupId)).emit("postLiked", { postId: String(postId), likesCount: count });
-    }
+    const io = getIO();
+    const roomId = parentGroupId || parentCommunityId;
+    io.to(String(roomId)).emit("postLiked", {
+      postId: String(postId),
+      likesCount: count,
+      ...(parentGroupId ? { groupId: parentGroupId } : {}),
+      ...(parentCommunityId ? { communityId: parentCommunityId } : {}),
+    });
   } catch (_) {
     // ignore socket errors
   }

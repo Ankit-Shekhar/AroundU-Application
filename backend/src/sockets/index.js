@@ -2,6 +2,7 @@ import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 import { registerGroupHandlers } from "./group.socket.js";
 import { registerPostHandlers as registerFeedHandlers } from "./feed.socket.js";
+import { registerCommunityHandlers } from "./community.socket.js";
 
 let ioInstance = null;
 
@@ -19,6 +20,10 @@ Events expected from client:
 - joinGroup
 - leaveGroup
 - sendMessage
+
+- joinCommunity
+- leaveCommunity
+- sendCommunityMessage
 */
 
 function authMiddleware(socket, next) {
@@ -58,6 +63,7 @@ export function initSocket(server) {
 
 		// Attach minimal handlers (no business logic here)
 		registerGroupHandlers(io, socket);
+		registerCommunityHandlers(io, socket);
 		registerFeedHandlers(io, socket);
 
 		socket.on("disconnect", (reason) => {

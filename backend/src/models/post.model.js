@@ -5,7 +5,13 @@ const postSchema = new Schema(
         groupId: {
             type: Schema.Types.ObjectId,
             ref: "Group",
-            required: true
+            required: false
+        },
+
+        communityId: {
+            type: Schema.Types.ObjectId,
+            ref: "Community",
+            required: false
         },
 
         userId: {
