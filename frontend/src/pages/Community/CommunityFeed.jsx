@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { communityService } from "../../services/community.service";
 import { postService } from "../../services/post.service";
+import PostCard from "../../components/posts/PostCard";
 
 const CATEGORY_LABELS = {
 	sports: "Sports",
@@ -18,6 +19,12 @@ export default function CommunityFeed() {
 	const [posts, setPosts] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
+	const [isMember, setIsMember] = useState(false);
+
+	const [caption, setCaption] = useState("");
+	const [mediaFile, setMediaFile] = useState(null);
+	const [uploading, setUploading] = useState(false);
+
 
 	const canLoad = useMemo(() => ["sports", "fitness", "social"].includes(categoryKey), [categoryKey]);
 
@@ -35,13 +42,21 @@ export default function CommunityFeed() {
 			setLoading(true);
 			setError("");
 			try {
-				const c = await communityService.getByCategory(categoryKey);
+				const [c, myComms] = await Promise.all([
+					communityService.getByCategory(categoryKey),
+					communityService.getMyCommunities().catch(() => []),
+				]);
 				if (cancelled) return;
+
 				setCommunity(c);
+				const member = Array.isArray(myComms)
+					? myComms.some((x) => String(x?.category || "").toLowerCase() === categoryKey)
+					: false;
+				setIsMember(member);
 
 				const feed = await postService.getCommunityFeed(c.id);
 				if (cancelled) return;
-				setPosts(feed?.posts || []);
+				setPosts(Array.isArray(feed) ? feed : []);
 			} catch {
 				if (cancelled) return;
 				setError("Failed to load community feed.");
@@ -54,6 +69,68 @@ export default function CommunityFeed() {
 			cancelled = true;
 		};
 	}, [categoryKey, canLoad]);
+
+	async function joinThisCommunity() {
+		setError("");
+		try {
+			await communityService.join(categoryKey);
+			setIsMember(true);
+		} catch {
+			setError("Failed to join community.");
+		}
+	}
+
+	async function leaveThisCommunity() {
+		setError("");
+		try {
+			await communityService.leave(categoryKey);
+			setIsMember(false);
+		} catch {
+			setError("Failed to leave community.");
+		}
+	}
+
+	async function refreshFeed() {
+		if (!community?.id) return;
+		try {
+			const feed = await postService.getCommunityFeed(community.id);
+			setPosts(Array.isArray(feed) ? feed : []);
+		} catch {
+			setError("Failed to refresh feed.");
+		}
+	}
+
+	async function submitPost(e) {
+		e?.preventDefault?.();
+		if (!community?.id) return;
+		if (!isMember) {
+			setError("Join this community to create posts.");
+			return;
+		}
+		if (!mediaFile) {
+			setError("Please select an image or video.");
+			return;
+		}
+
+		setUploading(true);
+		setError("");
+		try {
+			const form = new FormData();
+			form.append("communityId", community.id);
+			if (caption.trim()) form.append("caption", caption.trim());
+			form.append("media", mediaFile);
+
+			await postService.createCommunityPost(form);
+			setCaption("");
+			setMediaFile(null);
+			await refreshFeed();
+		} catch {
+			setError("Failed to create post.");
+		} finally {
+			setUploading(false);
+		}
+	}
+
 
 	return (
 		<div className="max-w-5xl mx-auto p-4">
@@ -74,7 +151,72 @@ export default function CommunityFeed() {
 					</Link>
 				</div>
 
+				<div className="flex flex-wrap gap-3">
+					<Link
+						to={`/communities/${categoryKey}/chat`}
+						className="px-4 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100"
+					>
+						Open chat
+					</Link>
+
+					{isMember ? (
+						<button
+							type="button"
+							onClick={leaveThisCommunity}
+							className="px-4 py-2 rounded-full border border-red-300 text-red-700 hover:bg-red-50"
+						>
+							Leave community
+						</button>
+					) : (
+						<button
+							type="button"
+							onClick={joinThisCommunity}
+							className="px-4 py-2 rounded-full border border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+						>
+							Join community
+						</button>
+					)}
+
+					<button
+						type="button"
+						onClick={refreshFeed}
+						className="px-4 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100"
+					>
+						Refresh
+					</button>
+				</div>
+
 				{error && <div className="bg-red-100 text-red-700 px-4 py-2 rounded-lg">{error}</div>}
+
+				{/* Create post */}
+				<form onSubmit={submitPost} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+					<div className="flex flex-col gap-3">
+						<div className="text-sm font-semibold text-slate-900">Create a post</div>
+						<input
+							value={caption}
+							onChange={(e) => setCaption(e.target.value)}
+							className="w-full rounded-lg border border-slate-300 px-3 py-2"
+							placeholder="Caption (optional)"
+							disabled={!isMember || uploading}
+						/>
+						<input
+							type="file"
+							accept="image/*,video/*"
+							onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
+							disabled={!isMember || uploading}
+						/>
+						<button
+							type="submit"
+							disabled={!isMember || uploading}
+							className="self-start bg-indigo-600 text-white px-4 py-2 rounded-full hover:bg-indigo-700 disabled:opacity-50"
+						>
+							{uploading ? "Posting..." : "Post"}
+						</button>
+						{!isMember && (
+							<div className="text-xs text-slate-600">Join the community to post, like, and comment.</div>
+						)}
+					</div>
+				</form>
 
 				{loading ? (
 					<p className="text-gray-500">Loading feed…</p>
@@ -88,17 +230,7 @@ export default function CommunityFeed() {
 				) : (
 					<div className="space-y-3">
 						{posts.map((p) => (
-							<div key={p._id || p.id} className="rounded-2xl border border-slate-200 p-4">
-								<div className="text-slate-900 font-semibold">{p.caption || "Post"}</div>
-								{p.mediaUrl && (
-									<img
-										src={p.mediaUrl}
-										alt="Post media"
-										className="mt-3 w-full max-h-[420px] object-cover rounded-xl border border-slate-200"
-									/>
-								)}
-								<div className="mt-2 text-xs text-slate-500">Likes: {p.likeCount ?? 0}</div>
-							</div>
+							<PostCard key={p._id || p.id} post={p} canInteract={isMember} />
 						))}
 					</div>
 				)}

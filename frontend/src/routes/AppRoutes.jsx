@@ -16,6 +16,8 @@ import GroupDetails from "../pages/Groups/GroupDetails";
 import GroupChat from "../pages/Chat/GroupChat";
 import Profile from "../pages/Profile/Profile";
 import CommunityFeed from "../pages/Community/CommunityFeed";
+import CommunityChat from "../pages/Community/CommunityChat";
+import MyCommunities from "../pages/Community/MyCommunities";
 
 export default function AppRoutes() {
   return (
@@ -63,10 +65,28 @@ export default function AppRoutes() {
       />
 
       <Route
+        path="/communities"
+        element={
+          <PrivateRoute>
+            <MyCommunities />
+          </PrivateRoute>
+        }
+      />
+
+      <Route
         path="/communities/:category"
         element={
           <PrivateRoute>
             <CommunityFeed />
+          </PrivateRoute>
+        }
+      />
+
+      <Route
+        path="/communities/:category/chat"
+        element={
+          <PrivateRoute>
+            <CommunityChat />
           </PrivateRoute>
         }
       />

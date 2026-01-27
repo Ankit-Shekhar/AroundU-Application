@@ -139,6 +139,9 @@ export default function Dashboard() {
               <Link to="/groups" className={primaryBtn}>
                 Browse groups
               </Link>
+              <Link to="/communities" className={outlineBtn}>
+                Communities
+              </Link>
               <Link to="/groups/create" className={outlineBtn}>
                 Create a group
               </Link>

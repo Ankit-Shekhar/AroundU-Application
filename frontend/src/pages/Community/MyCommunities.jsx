@@ -1,0 +1,144 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { communityService } from "../../services/community.service";
+
+const COMMUNITY_CATEGORIES = [
+  { key: "sports", label: "Sports" },
+  { key: "fitness", label: "Fitness" },
+  { key: "social", label: "Social Causes" },
+];
+
+export default function MyCommunities() {
+  const [communities, setCommunities] = useState([]);
+  const [myKeys, setMyKeys] = useState(() => new Set());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const byCategory = useMemo(() => {
+    const map = new Map();
+    for (const c of communities) {
+      map.set(String(c?.category || "").toLowerCase(), c);
+    }
+    return map;
+  }, [communities]);
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const [sports, fitness, social, mine] = await Promise.all([
+        communityService.getByCategory("sports"),
+        communityService.getByCategory("fitness"),
+        communityService.getByCategory("social"),
+        communityService.getMyCommunities().catch(() => []),
+      ]);
+
+      setCommunities([sports, fitness, social].filter(Boolean));
+      setMyKeys(new Set((mine || []).map((c) => String(c?.category || "").toLowerCase())));
+    } catch {
+      setError("Failed to load communities.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function toggle(category) {
+    const key = String(category || "").toLowerCase();
+    setError("");
+
+    const next = new Set(myKeys);
+    try {
+      if (next.has(key)) {
+        await communityService.leave(key);
+        next.delete(key);
+      } else {
+        await communityService.join(key);
+        next.add(key);
+      }
+      setMyKeys(next);
+    } catch {
+      setError("Failed to update community membership.");
+    }
+  }
+
+  return (
+    <div className="max-w-5xl mx-auto p-4">
+      <div className="bg-white shadow rounded-3xl p-6 md:p-8 space-y-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">Communities</h2>
+            <p className="text-slate-600 mt-1">Join or open a community feed and chat.</p>
+          </div>
+          <Link
+            to="/dashboard"
+            className="px-4 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100"
+          >
+            Back
+          </Link>
+        </div>
+
+        {error && <div className="bg-red-100 text-red-700 px-4 py-2 rounded-lg">{error}</div>}
+
+        {loading ? (
+          <p className="text-gray-500">Loading communities…</p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-3">
+            {COMMUNITY_CATEGORIES.map((c) => {
+              const comm = byCategory.get(c.key);
+              const joined = myKeys.has(c.key);
+
+              return (
+                <div key={c.key} className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                  <div className="text-sm font-semibold text-slate-500">{c.label}</div>
+                  <div className="mt-1 text-lg font-bold text-slate-900">{comm?.name || c.label}</div>
+                  <div className="mt-2 text-sm text-slate-600">{comm?.description || ""}</div>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Link
+                      to={`/communities/${c.key}`}
+                      className="px-3 py-1 rounded-full border border-gray-300 text-gray-700 hover:bg-white"
+                    >
+                      Feed
+                    </Link>
+                    <Link
+                      to={`/communities/${c.key}/chat`}
+                      className="px-3 py-1 rounded-full border border-gray-300 text-gray-700 hover:bg-white"
+                    >
+                      Chat
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => toggle(c.key)}
+                      className={
+                        joined
+                          ? "px-3 py-1 rounded-full border border-red-300 text-red-700 hover:bg-red-50"
+                          : "px-3 py-1 rounded-full border border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                      }
+                    >
+                      {joined ? "Leave" : "Join"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="text-right">
+          <button
+            type="button"
+            onClick={load}
+            className="px-4 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100"
+          >
+            Refresh
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -24,12 +24,28 @@ export const postService = {
     const { data } = await api.post(API.POSTS.CREATE, payload);
     return unwrapApiResponse(data);
   },
+
+  // payload should be FormData with fields: communityId, caption, media
+  async createCommunityPost(payload) {
+    const { data } = await api.post(API.POSTS.CREATE_COMMUNITY, payload);
+    return unwrapApiResponse(data);
+  },
   async likePost(postId) {
     const { data } = await api.post(API.LIKE.TOGGLE, { postId });
     return unwrapApiResponse(data);
   },
+
+  async getLikeCount(postId) {
+    const { data } = await api.get(API.LIKE.COUNT(postId));
+    return unwrapApiResponse(data);
+  },
   async comment(postId, { text }) {
     const { data } = await api.post(API.COMMENT.ADD, { postId, text });
+    return unwrapApiResponse(data);
+  },
+
+  async listComments(postId) {
+    const { data } = await api.get(API.COMMENT.LIST(postId));
     return unwrapApiResponse(data);
   },
 };

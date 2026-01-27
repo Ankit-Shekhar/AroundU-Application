@@ -37,6 +37,7 @@ export const API = {
 
   POSTS: {
     CREATE: "/post/create-post",
+    CREATE_COMMUNITY: "/post/create-community-post",
     FEED: (groupId) => `/post/${groupId}/get-group-posts`,
     COMMUNITY_FEED: (communityId) => `/post/${communityId}/get-community-posts`,
   },
@@ -59,5 +60,8 @@ export const API = {
   MESSAGES: {
     HISTORY: (groupId) => `/message/${groupId}/get-group-messages`,
     CREATE: (groupId) => `/message/${groupId}/create-group-message`,
+
+    COMMUNITY_HISTORY: (communityId) => `/message/${communityId}/get-community-messages`,
+    COMMUNITY_CREATE: (communityId) => `/message/${communityId}/create-community-message`,
   },
 };

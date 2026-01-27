@@ -43,6 +43,7 @@ export default function SocketProvider({ token, isAuthed, children }) {
     // Socket server can emit either:
     // - { _id, groupId, senderId, text, ... }
     // - { groupId, message: { ... } }
+    // - { communityId, message: { ... } }
     if (!payload) return payload;
     if (payload.message && typeof payload.message === "object") {
       return payload.message;
@@ -63,6 +64,24 @@ export default function SocketProvider({ token, isAuthed, children }) {
         socketRef.current?.emit("sendMessage", { groupId, text });
       },
       onGroupMessage(handler) {
+        const wrapped = (payload) => {
+          const msg = normalizeIncomingMessage(payload);
+          handler?.(msg);
+        };
+        socketRef.current?.on("newMessage", wrapped);
+        return () => socketRef.current?.off("newMessage", wrapped);
+      },
+
+      joinCommunityRoom(communityId) {
+        socketRef.current?.emit("joinCommunity", { communityId });
+      },
+      leaveCommunityRoom(communityId) {
+        socketRef.current?.emit("leaveCommunity", { communityId });
+      },
+      sendCommunityMessage(communityId, text) {
+        socketRef.current?.emit("sendCommunityMessage", { communityId, text });
+      },
+      onCommunityMessage(handler) {
         const wrapped = (payload) => {
           const msg = normalizeIncomingMessage(payload);
           handler?.(msg);

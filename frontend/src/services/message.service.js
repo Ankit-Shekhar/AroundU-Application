@@ -24,8 +24,20 @@ export const messageService = {
     return { messages: Array.isArray(messages) ? messages.map(normalizeMessage) : [] };
   },
 
+  async communityHistory(communityId) {
+    const { data } = await api.get(API.MESSAGES.COMMUNITY_HISTORY(communityId));
+    const messages = unwrapApiResponse(data);
+    return { messages: Array.isArray(messages) ? messages.map(normalizeMessage) : [] };
+  },
+
   async send(groupId, { text }) {
     const { data } = await api.post(API.MESSAGES.CREATE(groupId), { text });
+    const message = unwrapApiResponse(data);
+    return normalizeMessage(message);
+  },
+
+  async sendCommunity(communityId, { text }) {
+    const { data } = await api.post(API.MESSAGES.COMMUNITY_CREATE(communityId), { text });
     const message = unwrapApiResponse(data);
     return normalizeMessage(message);
   },
