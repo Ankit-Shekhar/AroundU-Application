@@ -95,6 +95,8 @@ const getGroupPosts = asyncHandler(async (req, res) => {
     throw new ApiError(400, "groupId is required");
   }
 
+  const userId = req.user?._id || null;
+
   let groupObjectId;
   try {
     groupObjectId = new mongoose.Types.ObjectId(groupId);
@@ -102,8 +104,8 @@ const getGroupPosts = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Invalid groupId");
   }
 
-  // Aggregation: join likes, count likes, sort newest first
-  const feed = await Post.aggregate([
+  // Aggregation: join likes, count likes, compute isLikedByMe (if authed), sort newest first
+  const pipeline = [
     { $match: { groupId: groupObjectId } },
     {
       $lookup: {
@@ -114,9 +116,40 @@ const getGroupPosts = asyncHandler(async (req, res) => {
       },
     },
     { $addFields: { likesCount: { $size: "$likes" } } },
-    { $project: { likes: 0 } },
-    { $sort: { createdAt: -1 } },
-  ]);
+  ];
+
+  if (userId) {
+    pipeline.push(
+      {
+        $lookup: {
+          from: "likes",
+          let: { postId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$postId", "$$postId"] },
+                    { $eq: ["$userId", userId] },
+                  ],
+                },
+              },
+            },
+            { $limit: 1 },
+          ],
+          as: "myLike",
+        },
+      },
+      { $addFields: { isLikedByMe: { $gt: [{ $size: "$myLike" }, 0] } } },
+      { $project: { myLike: 0 } }
+    );
+  } else {
+    pipeline.push({ $addFields: { isLikedByMe: false } });
+  }
+
+  pipeline.push({ $project: { likes: 0 } }, { $sort: { createdAt: -1 } });
+
+  const feed = await Post.aggregate(pipeline);
 
   return res
     .status(200)
@@ -131,6 +164,8 @@ const getCommunityPosts = asyncHandler(async (req, res) => {
     throw new ApiError(400, "communityId is required");
   }
 
+  const userId = req.user?._id || null;
+
   let communityObjectId;
   try {
     communityObjectId = new mongoose.Types.ObjectId(communityId);
@@ -138,7 +173,7 @@ const getCommunityPosts = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Invalid communityId");
   }
 
-  const feed = await Post.aggregate([
+  const pipeline = [
     { $match: { communityId: communityObjectId } },
     {
       $lookup: {
@@ -149,9 +184,40 @@ const getCommunityPosts = asyncHandler(async (req, res) => {
       },
     },
     { $addFields: { likesCount: { $size: "$likes" } } },
-    { $project: { likes: 0 } },
-    { $sort: { createdAt: -1 } },
-  ]);
+  ];
+
+  if (userId) {
+    pipeline.push(
+      {
+        $lookup: {
+          from: "likes",
+          let: { postId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$postId", "$$postId"] },
+                    { $eq: ["$userId", userId] },
+                  ],
+                },
+              },
+            },
+            { $limit: 1 },
+          ],
+          as: "myLike",
+        },
+      },
+      { $addFields: { isLikedByMe: { $gt: [{ $size: "$myLike" }, 0] } } },
+      { $project: { myLike: 0 } }
+    );
+  } else {
+    pipeline.push({ $addFields: { isLikedByMe: false } });
+  }
+
+  pipeline.push({ $project: { likes: 0 } }, { $sort: { createdAt: -1 } });
+
+  const feed = await Post.aggregate(pipeline);
 
   return res
     .status(200)

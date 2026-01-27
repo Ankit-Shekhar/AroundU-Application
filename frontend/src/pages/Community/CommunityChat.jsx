@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { communityService } from "../../services/community.service";
 import { messageService } from "../../services/message.service";
 import { useSocket } from "../../hooks/useSocket";
+import { useAuth } from "../../hooks/useAuth";
+import MessageBubble from "../../components/chat/MessageBubble";
 
 const CATEGORY_LABELS = {
   sports: "Sports",
@@ -17,6 +19,9 @@ export default function CommunityChat() {
 
   const { connected, joinCommunityRoom, leaveCommunityRoom, sendCommunityMessage, onCommunityMessage } =
     useSocket();
+
+  const { user } = useAuth();
+  const currentUserId = user?._id || user?.id || null;
 
   const [community, setCommunity] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -172,72 +177,13 @@ export default function CommunityChat() {
         ) : messages.length === 0 ? (
           <div>No messages yet. Start the conversation.</div>
         ) : (
-          messages.map((m, idx) => (
-            <div
-              key={m.id || m._id || idx}
-              style={{ marginBottom: 10, display: "flex", gap: 10, alignItems: "flex-start" }}
-            >
-              {(() => {
-                const senderObj = m?.senderId && typeof m.senderId === "object" ? m.senderId : null;
-                const name = m?.senderName || senderObj?.name;
-                const avatar = m?.senderAvatar || senderObj?.avatar;
-                const initial = String(name || "M").trim().charAt(0).toUpperCase() || "M";
-
-                return avatar ? (
-                  <img
-                    src={avatar}
-                    alt=""
-                    title={name || "Member"}
-                    style={{ width: 24, height: 24, borderRadius: "50%", objectFit: "cover", border: "1px solid #eee" }}
-                  />
-                ) : (
-                  <div
-                    title={name || "Member"}
-                    style={{
-                      width: 24,
-                      height: 24,
-                      borderRadius: "50%",
-                      background: "#f1f5f9",
-                      border: "1px solid #e2e8f0",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: 12,
-                      color: "#334155",
-                      flex: "0 0 auto",
-                    }}
-                  >
-                    {initial}
-                  </div>
-                );
-              })()}
-
-              <div style={{ flex: 1 }}>
-                {m.text ? <div style={{ whiteSpace: "pre-wrap" }}>{m.text}</div> : null}
-              {m.mediaUrl && (
-                <div style={{ marginTop: 6 }}>
-                  {m.mediaType === "image" ? (
-                    <img
-                      src={m.mediaUrl}
-                      alt="attachment"
-                      style={{ maxWidth: 320, width: "100%", borderRadius: 10, border: "1px solid #eee" }}
-                    />
-                  ) : m.mediaType === "video" ? (
-                    <video
-                      src={m.mediaUrl}
-                      controls
-                      style={{ maxWidth: 320, width: "100%", borderRadius: 10, border: "1px solid #eee" }}
-                    />
-                  ) : (
-                    <a href={m.mediaUrl} target="_blank" rel="noreferrer">
-                      Open attachment
-                    </a>
-                  )}
-                </div>
-              )}
+          <div className="space-y-2">
+            {messages.map((m, idx) => (
+              <div key={m.id || m._id || idx} className="my-1">
+                <MessageBubble message={m} currentUserId={currentUserId} />
               </div>
-            </div>
-          ))
+            ))}
+          </div>
         )}
       </div>
 

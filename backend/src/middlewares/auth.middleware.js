@@ -62,3 +62,23 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
         throw new ApiError(401, error?.message || "Invalid access token")
     }
 })
+
+// Optional auth: if a valid token is present, set req.user; otherwise continue unauthenticated.
+export const optionalJWT = asyncHandler(async (req, res, next) => {
+    try {
+        const token = req.header("Authorization")?.replace("Bearer ", "") || req.cookies?.accessToken
+        if (!token) {
+            return next()
+        }
+
+        const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
+        const user = await User.findById(decodedToken?._id).select("-password -refreshToken")
+        if (user) {
+            req.user = user;
+        }
+        return next()
+    } catch (_) {
+        // Ignore auth failures for optional routes.
+        return next()
+    }
+})

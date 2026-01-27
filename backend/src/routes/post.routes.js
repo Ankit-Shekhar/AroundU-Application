@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { optionalJWT, verifyJWT } from "../middlewares/auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 import { createPost, getGroupPosts, getCommunityPosts } from "../controllers/post.controllers.js";
 
@@ -12,9 +12,9 @@ router.post("/create-post", verifyJWT, upload.single("media"), createPost);
 router.post("/create-community-post", verifyJWT, upload.single("media"), createPost);
 
 // Get posts for a group (feed with likes count)
-router.get("/:groupId/get-group-posts", getGroupPosts);
+router.get("/:groupId/get-group-posts", optionalJWT, getGroupPosts);
 
 // Get posts for a community
-router.get("/:communityId/get-community-posts", getCommunityPosts);
+router.get("/:communityId/get-community-posts", optionalJWT, getCommunityPosts);
 
 export default router;

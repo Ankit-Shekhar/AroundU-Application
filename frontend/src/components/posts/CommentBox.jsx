@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { postService } from "../../services/post.service";
+import { useOnScreen } from "../../hooks/useOnScreen";
 
 export default function CommentBox({ postId, disabled = false }) {
+	const { ref: boxRef, isVisible } = useOnScreen({ threshold: 0.2 });
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
 	const [comments, setComments] = useState([]);
@@ -30,6 +32,16 @@ export default function CommentBox({ postId, disabled = false }) {
 		load();
 	}, [load]);
 
+	useEffect(() => {
+		if (!postId) return;
+		if (!isVisible) return;
+
+		const id = setInterval(() => {
+			load();
+		}, 30_000);
+		return () => clearInterval(id);
+	}, [postId, isVisible, load]);
+
 	async function submit(e) {
 		e?.preventDefault?.();
 		if (!postId) return;
@@ -47,16 +59,9 @@ export default function CommentBox({ postId, disabled = false }) {
 	}
 
 	return (
-		<div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+		<div ref={boxRef} className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
 			<div className="flex items-center justify-between gap-3">
 				<div className="text-sm font-semibold text-slate-900">Comments</div>
-				<button
-					type="button"
-					onClick={load}
-					className="px-3 py-1 rounded-full border border-slate-300 text-slate-700 hover:bg-white"
-				>
-					Refresh
-				</button>
 			</div>
 
 			{error && <div className="mt-2 text-sm text-red-700">{error}</div>}

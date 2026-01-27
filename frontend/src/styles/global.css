@@ -44,3 +44,19 @@ body {
 .dark .bg-slate-100 {
 	background-color: rgb(30 41 59);
 }
+
+@keyframes like-pop {
+	0% {
+		transform: scale(1);
+	}
+	50% {
+		transform: scale(1.18);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+.like-pop {
+	animation: like-pop 220ms ease-out;
+}

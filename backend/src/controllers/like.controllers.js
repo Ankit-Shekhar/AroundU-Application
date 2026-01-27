@@ -52,10 +52,13 @@ const toggleLike = asyncHandler(async (req, res) => {
   }
 
   const existing = await Like.findOne({ postId: postObjectId, userId });
+  let isLikedByMe;
   if (existing) {
     await Like.deleteOne({ _id: existing._id });
+    isLikedByMe = false;
   } else {
     await Like.create({ postId: postObjectId, userId });
+    isLikedByMe = true;
   }
 
   const count = await Like.countDocuments({ postId: postObjectId });
@@ -76,7 +79,7 @@ const toggleLike = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, "Like state updated", { likesCount: count }));
+    .json(new ApiResponse(200, "Like state updated", { likesCount: count, isLikedByMe }));
 });
 
 // 2️⃣ getLikeCount
