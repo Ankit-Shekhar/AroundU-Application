@@ -6,7 +6,7 @@ import FilePickerButton from "../../components/common/FilePickerButton";
 
 export default function Register() {
   const nav = useNavigate();
-  const { register } = useAuth();
+  const { register, login } = useAuth();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -65,7 +65,14 @@ export default function Register() {
         latitude,
         longitude,
       });
-      nav("/login");
+
+	  // Desired flow: register -> homepage (auto-login).
+	  try {
+		  await login({ email, password });
+	  } catch {
+		  // If auto-login fails for any reason, still send user to homepage.
+	  }
+	  nav("/");
     } catch (err) {
       setError(err?.response?.data?.message || "Registration failed");
     } finally {
