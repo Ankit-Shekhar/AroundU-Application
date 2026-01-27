@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { groupService } from "../../services/group.service";
 import { postService } from "../../services/post.service";
 import PostCard from "../../components/posts/PostCard";
+import FilePickerButton from "../../components/common/FilePickerButton";
 
 export default function GroupFeed() {
   const { groupId } = useParams();
@@ -138,12 +139,12 @@ export default function GroupFeed() {
               placeholder="Caption (optional) — press Enter to post"
               disabled={uploading}
             />
-            <input
-              type="file"
+            <FilePickerButton
               accept="image/*,video/*"
+              disabled={uploading}
               onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
               onKeyDown={onFileKeyDown}
-              disabled={uploading}
+              className="self-start"
             />
             {mediaFile && (
               <div className="text-xs text-slate-600">Selected: {mediaFile.name} (press Enter to post)</div>

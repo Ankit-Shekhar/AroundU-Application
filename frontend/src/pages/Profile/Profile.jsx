@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import { userService } from "../../services/user.service";
+import FilePickerButton from "../../components/common/FilePickerButton";
 
 export default function Profile() {
 	const { user, refreshMe, logout } = useAuth();
@@ -173,11 +174,10 @@ export default function Profile() {
 						</div>
 
 						<form onSubmit={onUpdateAvatar} className="mt-4 grid gap-3">
-							<input
-								className="block w-full rounded-lg border border-slate-300 px-4 py-2.5 text-base"
-								type="file"
+							<FilePickerButton
 								accept="image/*"
 								onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+								className="self-start"
 							/>
 							<div className="flex justify-end">
 								<button

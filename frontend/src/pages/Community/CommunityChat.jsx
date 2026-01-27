@@ -5,6 +5,7 @@ import { messageService } from "../../services/message.service";
 import { useSocket } from "../../hooks/useSocket";
 import { useAuth } from "../../hooks/useAuth";
 import MessageBubble from "../../components/chat/MessageBubble";
+import FilePickerButton from "../../components/common/FilePickerButton";
 
 const CATEGORY_LABELS = {
   sports: "Sports",
@@ -199,12 +200,11 @@ export default function CommunityChat() {
         />
 
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <input
-            type="file"
-            accept="image/*,video/*"
-            onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
-            disabled={!community?.id || sending}
-          />
+		  <FilePickerButton
+			accept="image/*,video/*"
+			disabled={!community?.id || sending}
+			onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
+		  />
           {mediaFile && (
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <span style={{ fontSize: 12, color: "#555" }}>{mediaFile.name}</span>

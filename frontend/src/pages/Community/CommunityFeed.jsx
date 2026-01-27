@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { communityService } from "../../services/community.service";
 import { postService } from "../../services/post.service";
 import PostCard from "../../components/posts/PostCard";
+import FilePickerButton from "../../components/common/FilePickerButton";
 
 const CATEGORY_LABELS = {
 	sports: "Sports",
@@ -199,11 +200,11 @@ export default function CommunityFeed() {
 							placeholder="Caption (optional)"
 							disabled={!isMember || uploading}
 						/>
-						<input
-							type="file"
+						<FilePickerButton
 							accept="image/*,video/*"
-							onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
 							disabled={!isMember || uploading}
+							onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
+							className="self-start"
 						/>
 						<button
 							type="submit"

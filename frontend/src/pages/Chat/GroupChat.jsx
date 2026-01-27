@@ -5,6 +5,7 @@ import { useSocket } from "../../hooks/useSocket";
 import { messageService } from "../../services/message.service";
 import { useAuth } from "../../hooks/useAuth";
 import MessageBubble from "../../components/chat/MessageBubble";
+import FilePickerButton from "../../components/common/FilePickerButton";
 
 export default function GroupChat() {
   const { groupId } = useParams();
@@ -130,12 +131,11 @@ export default function GroupChat() {
         />
 
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <input
-            type="file"
-            accept="image/*,video/*"
-            onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
-            disabled={sending}
-          />
+		  <FilePickerButton
+			accept="image/*,video/*"
+			disabled={sending}
+			onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
+		  />
           {mediaFile && (
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <span style={{ fontSize: 12, color: "#555" }}>{mediaFile.name}</span>

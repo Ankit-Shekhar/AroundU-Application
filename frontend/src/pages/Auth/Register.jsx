@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import FilePickerButton from "../../components/common/FilePickerButton";
 
 export default function Register() {
   const nav = useNavigate();
@@ -138,13 +139,12 @@ export default function Register() {
             <label className="block text-sm font-semibold text-slate-700">
               Avatar (required)
             </label>
-            <input
-              className="mt-2 block w-full rounded-lg border border-slate-300 px-4 py-2.5 text-base"
-              type="file"
-              accept="image/*"
-              onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
-              required
-            />
+			<FilePickerButton
+				accept="image/*"
+				required
+				onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+				className="mt-2"
+			/>
             <p className="mt-1 text-xs text-slate-500">
               The backend requires an avatar upload during registration.
             </p>

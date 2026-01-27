@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useLocation } from "../../hooks/useLocation";
 import { groupService } from "../../services/group.service";
+import MapView from "../../components/map/MapView";
 
 /* ---------------- BUTTON STYLES ---------------- */
 
@@ -19,7 +20,7 @@ const outlineSmallBtn =
 /* ---------------- PAGE ---------------- */
 
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshMe } = useAuth();
   const { locationStatus, requestAndSendLocationOnce } = useLocation();
   const nav = useNavigate();
 
@@ -58,6 +59,7 @@ export default function Dashboard() {
   async function handleRefreshLocation() {
     try {
       await requestAndSendLocationOnce();
+	  await refreshMe();
       alert("Location updated.");
     } catch {
       alert("Could not update location. Please check browser permission.");
@@ -164,32 +166,38 @@ export default function Dashboard() {
               Based on your one-time location, these groups might interest you.
             </p>
 
-            <div className="mt-5 space-y-3">
-              {loadingSuggestions ? (
-                <p className="text-sm text-slate-500">Loading suggestions…</p>
-              ) : suggestedGroups.length === 0 ? (
-                <p className="text-sm text-slate-500">
-                  No suggestions yet. Try updating your location.
-                </p>
-              ) : (
-                suggestedGroups.map((g) => (
-                  <div
-                    key={g.id}
-                    className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 transition hover:border-blue-200 hover:bg-blue-50"
-                  >
-                    <div>
-                      <p className="font-semibold text-slate-900">{g.name}</p>
-                      <p className="text-xs text-slate-500">
-                        Within walking distance · Demo
-                      </p>
-                    </div>
+            <div className="mt-5 grid gap-4 md:grid-cols-[1fr,1fr] md:items-start">
+              <div className="space-y-3">
+                {loadingSuggestions ? (
+                  <p className="text-sm text-slate-500">Loading suggestions…</p>
+                ) : suggestedGroups.length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    No suggestions yet. Try updating your location.
+                  </p>
+                ) : (
+                  suggestedGroups.map((g) => (
+                    <div
+                      key={g.id}
+                      className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 transition hover:border-blue-200 hover:bg-blue-50"
+                    >
+                      <div>
+                        <p className="font-semibold text-slate-900">{g.name}</p>
+                        <p className="text-xs text-slate-500">
+                          Within walking distance · Demo
+                        </p>
+                      </div>
 
-                    <Link to={`/groups/${g.id}`} className={outlineSmallBtn}>
-                      View
-                    </Link>
-                  </div>
-                ))
-              )}
+                      <Link to={`/groups/${g.id}`} className={outlineSmallBtn}>
+                        View
+                      </Link>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="md:pl-2">
+                  <MapView groups={suggestedGroups} myLocation={user?.location} />
+              </div>
             </div>
           </div>
 
