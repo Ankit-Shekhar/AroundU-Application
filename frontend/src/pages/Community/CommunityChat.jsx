@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { communityService } from "../../services/community.service";
 import { messageService } from "../../services/message.service";
@@ -31,6 +31,22 @@ export default function CommunityChat() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+
+  const scrollRef = useRef(null);
+  const stickToBottomRef = useRef(true);
+
+  function updateStickiness() {
+    const el = scrollRef.current;
+    if (!el) return;
+    const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
+    stickToBottomRef.current = remaining < 140;
+  }
+
+  function scrollToBottom(behavior = "auto") {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior });
+  }
 
   const canLoad = useMemo(() => ["sports", "fitness", "social"].includes(categoryKey), [categoryKey]);
 
@@ -69,6 +85,16 @@ export default function CommunityChat() {
       cancelled = true;
     };
   }, [categoryKey, canLoad]);
+
+  useEffect(() => {
+    if (loading) return;
+    scrollToBottom("auto");
+  }, [loading]);
+
+  useEffect(() => {
+    if (loading) return;
+    if (stickToBottomRef.current) scrollToBottom("smooth");
+  }, [messages.length, loading]);
 
   useEffect(() => {
     const communityId = community?.id;
@@ -145,38 +171,47 @@ export default function CommunityChat() {
   }
 
   return (
-    <div style={{ maxWidth: 900, margin: "20px auto", padding: 16 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+    <div className="h-[100dvh] max-w-3xl mx-auto p-4 flex flex-col">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 style={{ margin: 0 }}>{label} Community Chat</h2>
-          <div style={{ color: connected ? "green" : "#777", marginTop: 6 }}>
+          <h2 className="text-xl font-bold text-slate-900">{label} Community Chat</h2>
+          <div className={`mt-1 text-sm ${connected ? "text-emerald-600" : "text-slate-500"}`}>
             {connected ? "Connected" : "Connecting..."}
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 8 }}>
-          <Link to={`/communities/${categoryKey}`}>Feed</Link>
-          <span style={{ color: "#999" }}>|</span>
-          <Link to="/groups">Back</Link>
+        <div className="flex items-center gap-3 text-sm">
+          <Link className="text-slate-700 hover:underline" to={`/communities/${categoryKey}`}>Feed</Link>
+          <span className="text-slate-300">|</span>
+          <Link className="text-slate-700 hover:underline" to="/groups">Back</Link>
         </div>
       </div>
 
       {error && (
-        <div style={{ marginTop: 12, padding: 10, background: "#fee", border: "1px solid #fbb", borderRadius: 10 }}>
-          {error}
+        <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <div>{error}</div>
           {error.includes("join") && canLoad && (
-            <div style={{ marginTop: 10 }}>
-              <button onClick={joinThisCommunity}>Join community</button>
+            <div className="mt-2">
+              <button
+                onClick={joinThisCommunity}
+                className="rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Join community
+              </button>
             </div>
           )}
         </div>
       )}
 
-      <div style={{ marginTop: 12, border: "1px solid #ddd", borderRadius: 10, padding: 12, minHeight: 280 }}>
+      <div
+        ref={scrollRef}
+        onScroll={updateStickiness}
+        className="mt-3 flex-1 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3"
+      >
         {loading ? (
-          <div>Loading messages...</div>
+          <div className="text-slate-600">Loading messages...</div>
         ) : messages.length === 0 ? (
-          <div>No messages yet. Start the conversation.</div>
+          <div className="text-slate-600">No messages yet. Start the conversation.</div>
         ) : (
           <div className="space-y-2">
             {messages.map((m, idx) => (
@@ -188,32 +223,41 @@ export default function CommunityChat() {
         )}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+      <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onComposerKeyDown}
           placeholder="Message the community... (Enter to send, Shift+Enter for new line)"
           rows={2}
-          style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #ccc", resize: "vertical" }}
+          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-blue-500"
           disabled={!community?.id || sending}
         />
 
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-		  <FilePickerButton
-			accept="image/*,video/*"
-			disabled={!community?.id || sending}
-			onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
-		  />
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <FilePickerButton
+            accept="image/*,video/*"
+            disabled={!community?.id || sending}
+            onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
+          />
           {mediaFile && (
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <span style={{ fontSize: 12, color: "#555" }}>{mediaFile.name}</span>
-              <button type="button" onClick={() => setMediaFile(null)} disabled={sending}>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-600">{mediaFile.name}</span>
+              <button
+                type="button"
+                onClick={() => setMediaFile(null)}
+                disabled={sending}
+                className="text-xs font-medium text-slate-700 underline disabled:opacity-60"
+              >
                 Remove
               </button>
             </div>
           )}
-          <button onClick={send} disabled={!canSend || !community?.id || sending}>
+          <button
+            onClick={send}
+            disabled={!canSend || !community?.id || sending}
+            className="ml-auto rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+          >
             {sending ? "Sending..." : "Send"}
           </button>
         </div>
