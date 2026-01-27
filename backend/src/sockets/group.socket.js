@@ -1,6 +1,7 @@
 import Group from "../models/group.model.js";
 import GroupMember from "../models/groupMember.model.js";
 import Message from "../models/message.model.js";
+import { User } from "../models/user.model.js";
 
 export function registerGroupHandlers(io, socket) {
 	// 1️⃣ joinGroup
@@ -66,12 +67,16 @@ export function registerGroupHandlers(io, socket) {
 				mediaType,
 			});
 
+			const sender = await User.findById(socket.user?._id).select("name avatar");
+
 			// Emit without mutating message
 			const roomId = String(groupId);
 			io.to(roomId).emit("newMessage", {
 				_id: message._id,
 				groupId: roomId,
 				senderId: message.senderId,
+				senderName: sender?.name,
+				senderAvatar: sender?.avatar,
 				text: message.text,
 				mediaUrl: message.mediaUrl,
 				mediaType: message.mediaType,

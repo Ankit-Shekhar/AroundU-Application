@@ -54,7 +54,7 @@ export default function PostCard({ post, canInteract = true }) {
 	}
 
 	return (
-		<div className="rounded-2xl border border-slate-200 p-4">
+		<div className="rounded-2xl border border-slate-200 p-4 max-w-3xl mx-auto">
 			<div className="text-slate-900 font-semibold">{post?.caption || "Post"}</div>
 
 			{post?.mediaUrl && (
@@ -63,13 +63,13 @@ export default function PostCard({ post, canInteract = true }) {
 						<video
 							src={post.mediaUrl}
 							controls
-							className="w-full max-h-[420px] object-cover rounded-xl border border-slate-200"
+							className="w-full max-h-[320px] object-cover rounded-xl border border-slate-200"
 						/>
 					) : (
 						<img
 							src={post.mediaUrl}
 							alt="Post media"
-							className="w-full max-h-[420px] object-cover rounded-xl border border-slate-200"
+							className="w-full max-h-[320px] object-cover rounded-xl border border-slate-200"
 						/>
 					)}
 				</div>

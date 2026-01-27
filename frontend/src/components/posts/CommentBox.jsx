@@ -13,7 +13,11 @@ export default function CommentBox({ postId, disabled = false }) {
 		setError("");
 		try {
 			const res = await postService.listComments(postId);
-			setComments(res?.comments || []);
+			if (Array.isArray(res)) {
+				setComments(res);
+			} else {
+				setComments(res?.comments || []);
+			}
 		} catch {
 			setError("Failed to load comments.");
 			setComments([]);

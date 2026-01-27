@@ -1,6 +1,7 @@
 import Community from "../models/community.model.js";
 import CommunityMember from "../models/communityMember.model.js";
 import Message from "../models/message.model.js";
+import { User } from "../models/user.model.js";
 
 export function registerCommunityHandlers(io, socket) {
 	// 1️⃣ joinCommunity
@@ -61,11 +62,15 @@ export function registerCommunityHandlers(io, socket) {
 				mediaType,
 			});
 
+			const sender = await User.findById(socket.user?._id).select("name avatar");
+
 			const roomId = String(communityId);
 			io.to(roomId).emit("newMessage", {
 				_id: message._id,
 				communityId: roomId,
 				senderId: message.senderId,
+				senderName: sender?.name,
+				senderAvatar: sender?.avatar,
 				text: message.text,
 				mediaUrl: message.mediaUrl,
 				mediaType: message.mediaType,
