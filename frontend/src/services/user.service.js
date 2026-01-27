@@ -40,4 +40,9 @@ export const userService = {
     const { data } = await api.patch(API.USERS.UPDATE_AVATAR, form);
     return unwrapApiResponse(data);
   },
+
+  async updateTheme(theme) {
+    const { data } = await api.patch(API.USERS.UPDATE_THEME, { theme });
+    return unwrapApiResponse(data);
+  },
 };

@@ -13,6 +13,7 @@ export const API = {
     UPDATE_LOCATION: "/users/update-location",
     UPDATE_ACCOUNT: "/users/update-account-details",
     UPDATE_AVATAR: "/users/update-avatar",
+    UPDATE_THEME: "/users/update-theme",
   },
 
   GROUP: {

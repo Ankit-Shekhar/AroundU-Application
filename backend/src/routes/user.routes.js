@@ -8,6 +8,7 @@ import {
     forgotPassword,
     getMyProfile,
     updateAccountDetails,
+    updateTheme,
     updateLocation,
     updateUserAvatar
 } from "../controllers/user.controllers.js";
@@ -31,6 +32,7 @@ router.route("/refresh-token").post(refreshAccessToken)
 router.route("/update-user-password").post(verifyJWT, changeCurrentPassword)
 router.route("/fetch-current-user-details").get(verifyJWT, getMyProfile)
 router.route("/update-account-details").patch(verifyJWT, updateAccountDetails)
+router.route("/update-theme").patch(verifyJWT, updateTheme)
 router.route("/update-location").patch(verifyJWT, updateLocation)
 router.route("/update-avatar").patch(verifyJWT, upload.single("avatar"), updateUserAvatar)
 

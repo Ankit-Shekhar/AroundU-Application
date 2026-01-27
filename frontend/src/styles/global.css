@@ -1,2 +1,46 @@
 
 @import "tailwindcss";
+
+html,
+body {
+	height: 100%;
+}
+
+body {
+	background: rgb(248 250 252);
+	color: rgb(15 23 42);
+}
+
+.dark body {
+	background: rgb(2 6 23);
+	color: rgb(226 232 240);
+}
+
+/* Dark mode overrides for common light utility classes */
+.dark .bg-white {
+	background-color: rgb(15 23 42);
+}
+
+.dark .bg-slate-50 {
+	background-color: rgb(2 6 23);
+}
+
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark .text-slate-700,
+.dark .text-slate-600 {
+	color: rgb(226 232 240);
+}
+
+.dark .border-slate-200,
+.dark .border-slate-300 {
+	border-color: rgb(30 41 59);
+}
+
+.dark .bg-slate-900 {
+	background-color: rgb(30 41 59);
+}
+
+.dark .bg-slate-100 {
+	background-color: rgb(30 41 59);
+}

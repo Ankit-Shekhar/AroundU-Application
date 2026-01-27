@@ -62,6 +62,13 @@ export default function AuthProvider({ children }) {
       token,
       isAuthed,
       loading,
+      updateUser(patch) {
+        setUser((prev) => {
+          if (!prev) return prev;
+          if (typeof patch === "function") return patch(prev);
+          return { ...prev, ...(patch || {}) };
+        });
+      },
       async refreshMe() {
         const me = await authService.me();
         setUser(me);

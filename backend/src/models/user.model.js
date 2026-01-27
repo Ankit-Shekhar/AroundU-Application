@@ -24,6 +24,12 @@ const userSchema = new Schema(
             // required: true
         },
 
+        preferredTheme: {
+            type: String,
+            enum: ["light", "dark"],
+            default: "light"
+        },
+
         password: {
             type: String,
             required: [true, "Password is required"]
