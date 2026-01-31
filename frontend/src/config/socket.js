@@ -11,7 +11,7 @@ function inferSocketUrl() {
     return apiBase.replace(/\/+api\/v1\/?$/i, "");
   }
 
-  return "http://localhost:8000";
+  return "https://aroundu-backend-93ay.onrender.com";
 }
 
 export const createSocket = (token) => {

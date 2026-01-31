@@ -5,6 +5,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useLocation } from "../../hooks/useLocation";
 import { groupService } from "../../services/group.service";
 import MapView from "../../components/map/MapView";
+import landingVideo from "../../assets/landingPage_video.mp4";
 
 const primaryBtn =
   "inline-flex items-center justify-center rounded-full bg-blue-600 px-6 py-3 text-base font-semibold text-white shadow hover:bg-blue-700 transition";
@@ -70,8 +71,21 @@ export default function Home() {
   }, [isAuthed, nearbyGroups]);
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-7xl space-y-12 px-4 py-10 md:px-6">
+    <div className="relative min-h-screen overflow-hidden bg-black">
+      <div className="fixed inset-0 z-0">
+        <video
+          className="h-[100dvh] w-[100vw] object-cover pointer-events-none"
+          src={landingVideo}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+        />
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-7xl space-y-12 px-4 py-10 md:px-6">
         {/* HERO */}
         <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-50 to-white border border-blue-100 p-8 shadow-sm md:p-12">
           <div className="flex flex-col gap-10 md:flex-row md:items-center md:justify-between">
@@ -122,7 +136,7 @@ export default function Home() {
             </div>
 
             <div className="w-full max-w-sm">
-              <div className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
+              <div className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
                 <img
                   src="/src/assets/images/park.jpg"
                   alt="People meeting in a park"

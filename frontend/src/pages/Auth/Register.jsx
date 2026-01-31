@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import FilePickerButton from "../../components/common/FilePickerButton";
+import loginVideo from "../../assets/login_video.mp4";
 
 export default function Register() {
   const nav = useNavigate();
@@ -81,8 +82,21 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex justify-center px-4 pt-14">
-      <div className="w-full max-w-md self-start rounded-2xl bg-white p-6 shadow-lg sm:p-8">
+    <div className="relative min-h-screen overflow-hidden bg-black">
+      <div className="fixed inset-0 z-0">
+        <video
+          className="h-[100dvh] w-[100vw] object-cover pointer-events-none"
+          src={loginVideo}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+        />
+      </div>
+      <div className="relative z-10 min-h-screen flex justify-center px-4 pt-14">
+        <div className="w-full max-w-md self-start rounded-2xl bg-white/85 backdrop-blur-md p-6 shadow-lg sm:p-8">
         {/* Heading */}
         <h2 className="text-2xl font-bold text-slate-900">
           Create your AroundU account
@@ -221,6 +235,7 @@ export default function Register() {
           </Link>
         </div>
       </div>
+    </div>
     </div>
   );
 }
