@@ -13,6 +13,7 @@ export default function GroupFeed() {
   const { joinGroupRoom, leaveGroupRoom, onPostDeleted } = useSocket();
   const { user } = useAuth();
   const currentUserId = user?._id || user?.id || null;
+  const currentUserRole = user?.role || null;
 
   const [group, setGroup] = useState(null);
   const [posts, setPosts] = useState([]);
@@ -210,6 +211,7 @@ export default function GroupFeed() {
                 post={p}
                 canInteract
                 currentUserId={currentUserId}
+                currentUserRole={currentUserRole}
                 onRemove={removePostById}
               />
             ))}

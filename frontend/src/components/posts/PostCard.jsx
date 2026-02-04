@@ -3,7 +3,7 @@ import { postService } from "../../services/post.service";
 import CommentBox from "./CommentBox";
 import { useOnScreen } from "../../hooks/useOnScreen";
 
-export default function PostCard({ post, canInteract = true, currentUserId, onRemove }) {
+export default function PostCard({ post, canInteract = true, currentUserId, currentUserRole, onRemove }) {
 	const postId = post?._id || post?.id;
 	const { ref: cardRef, isVisible } = useOnScreen({ threshold: 0.2 });
 
@@ -32,10 +32,16 @@ export default function PostCard({ post, canInteract = true, currentUserId, onRe
 		return uid && postUid && String(postUid) === uid;
 	}, [currentUserId, post?.userId]);
 
+	const isSuperAdmin = useMemo(() => {
+		return String(currentUserRole || "").toLowerCase() === "superadmin";
+	}, [currentUserRole]);
+
+	const canModerate = isOwner || isSuperAdmin;
+
 	const canDeleteForEveryone = useMemo(() => {
-		if (!isOwner) return false;
+		if (!canModerate) return false;
 		return !post?.isDeletedForEveryone;
-	}, [isOwner, post?.isDeletedForEveryone]);
+	}, [canModerate, post?.isDeletedForEveryone]);
 
 	const mediaIsVideo = useMemo(() => {
 		const type = String(post?.mediaType || "").toLowerCase();
@@ -120,7 +126,11 @@ export default function PostCard({ post, canInteract = true, currentUserId, onRe
 		if (!postId) return;
 		if (deleting) return;
 
-		const ok = window.confirm("Delete this post for everyone? (within 24 hours)");
+		const ok = window.confirm(
+			isSuperAdmin
+				? "Delete this post for everyone? (super admin)"
+				: "Delete this post for everyone?"
+		);
 		if (!ok) return;
 
 		setDeleting(true);
@@ -137,14 +147,14 @@ export default function PostCard({ post, canInteract = true, currentUserId, onRe
 	}
 
 	function onRightClick(e) {
-		if (!isOwner) return;
+		if (!canModerate) return;
 		e.preventDefault();
 		if (deleting) return;
 		setMenu({ open: true, x: e.clientX, y: e.clientY });
 	}
 
 	function onHoverStart() {
-		if (!isOwner) return;
+		if (!canModerate) return;
 		if (menu.open) return;
 		try {
 			if (window.sessionStorage?.getItem(HINT_KEY) === "1") return;
@@ -240,7 +250,7 @@ export default function PostCard({ post, canInteract = true, currentUserId, onRe
 			onMouseEnter={onHoverStart}
 			onMouseLeave={onHoverEnd}
 		>
-			{isOwner && showHint && !menu.open ? (
+			{canModerate && showHint && !menu.open ? (
 				<div className="pointer-events-none absolute top-2 right-3 text-[10px] text-slate-500">
 					Right-click for options
 				</div>
@@ -300,7 +310,7 @@ export default function PostCard({ post, canInteract = true, currentUserId, onRe
 
 			{commentsOpen && <CommentBox postId={postId} disabled={!canInteract} />}
 
-			{isOwner && menu.open ? (
+			{canModerate && menu.open ? (
 				<div
 					role="menu"
 					ref={menuRef}
@@ -308,20 +318,22 @@ export default function PostCard({ post, canInteract = true, currentUserId, onRe
 					style={{ left: menu.x, top: menu.y }}
 					onContextMenu={(e) => e.preventDefault()}
 				>
-					<button
-						type="button"
-						onClick={handleDeleteForMe}
-						disabled={deleting}
-						className="w-full text-left px-3 py-2 text-sm rounded-lg hover:bg-slate-50 disabled:opacity-60"
-					>
-						Delete for me
-					</button>
+					{isOwner ? (
+						<button
+							type="button"
+							onClick={handleDeleteForMe}
+							disabled={deleting}
+							className="w-full text-left px-3 py-2 text-sm rounded-lg hover:bg-slate-50 disabled:opacity-60"
+						>
+							Delete for me
+						</button>
+					) : null}
 					<button
 						type="button"
 						onClick={handleDeleteForEveryone}
 						disabled={deleting || !canDeleteForEveryone}
 						className="w-full text-left px-3 py-2 text-sm rounded-lg hover:bg-slate-50 disabled:opacity-60"
-						title={!canDeleteForEveryone ? "Only available within 24 hours" : ""}
+						title={!canDeleteForEveryone ? "Not available" : ""}
 					>
 						Delete for everyone
 					</button>

@@ -21,6 +21,7 @@ export default function CommunityFeed() {
 	const { joinCommunityRoom, leaveCommunityRoom, onPostDeleted } = useSocket();
 	const { user } = useAuth();
 	const currentUserId = user?._id || user?.id || null;
+	const currentUserRole = user?.role || null;
 
 	const [community, setCommunity] = useState(null);
 	const [posts, setPosts] = useState([]);
@@ -266,6 +267,7 @@ export default function CommunityFeed() {
 								post={p}
 								canInteract={isMember}
 								currentUserId={currentUserId}
+								currentUserRole={currentUserRole}
 								onRemove={removePostById}
 							/>
 						))}
