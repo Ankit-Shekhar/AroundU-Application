@@ -7,6 +7,7 @@ import { groupService } from "../../services/group.service";
 import { communityService } from "../../services/community.service";
 import MapView from "../../components/map/MapView";
 import meetingImage from "../../assets/meeting.jpg";
+import Feedback from "../../components/common/Feedback";
 
 /* ---------------- BUTTON STYLES ---------------- */
 
@@ -250,6 +251,10 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+
+	  <section>
+		  <Feedback />
+	  </section>
     </div>
   );
 }
