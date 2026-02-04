@@ -23,3 +23,7 @@
 - Implement auth flow
 - Integrate Socket.IO
 - Ensure CORS compatibility
+
+## Production URLs
+- Frontend (Vercel): https://aroundu-psi.vercel.app/
+- Backend (Render): https://aroundu-application.onrender.com
