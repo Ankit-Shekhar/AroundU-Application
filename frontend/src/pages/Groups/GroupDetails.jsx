@@ -115,7 +115,7 @@ export default function GroupDetails() {
               disabled={joining || isJoined}
               className={
                 isJoined
-                  ? "bg-slate-200 text-slate-700 px-4 py-2 rounded-full cursor-not-allowed disabled:opacity-70 transition"
+                  ? "bg-emerald-600 text-white px-4 py-2 rounded-full disabled:opacity-80 transition"
                   : "bg-blue-600 text-white px-4 py-2 rounded-full hover:bg-blue-700 disabled:opacity-50 transition"
               }
             >

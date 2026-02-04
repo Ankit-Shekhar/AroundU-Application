@@ -252,15 +252,15 @@ export default function GroupChat() {
       </div>
 
       {accessError ? (
-        <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
           {accessError}
         </div>
       ) : null}
 
       {!checkingAccess && !canAccess && !isSuperAdmin ? (
-        <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-          <div className="text-slate-900 font-semibold">Join required</div>
-          <div className="mt-1 text-sm text-slate-700">You must join this group to view its chat.</div>
+        <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-900/60 dark:bg-red-950/40">
+          <div className="text-red-800 font-semibold dark:text-red-200">Join required</div>
+          <div className="mt-1 text-sm text-red-700 dark:text-red-200/90">You must join this group to view its chat.</div>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
