@@ -3,18 +3,15 @@ import axios from "axios";
 import { API } from "../constants/apiEndpoints";
 
 const rawBaseURL = typeof import.meta.env.VITE_API_BASE_URL === "string" ? import.meta.env.VITE_API_BASE_URL.trim() : "";
-const baseURL = rawBaseURL || (import.meta.env.DEV ? "http://localhost:8000/api/v1" : "");
+const baseURL = rawBaseURL || (import.meta.env.DEV
+  ? "http://localhost:8000/api/v1"
+  : "https://aroundu-application.onrender.com/api/v1");
 
 const withCredentials = String(import.meta.env.VITE_API_WITH_CREDENTIALS || "")
   .trim()
   .toLowerCase() === "true";
 
-if (!baseURL) {
-  // In production we expect Vercel env var to be configured.
-  // Keep this as a runtime hint instead of crashing the whole app.
-  // eslint-disable-next-line no-console
-  console.error("Missing VITE_API_BASE_URL. Set it in Vercel project settings.");
-}
+// NOTE: VITE_API_BASE_URL overrides the fallback above.
 
 export const AUTH_STORAGE_KEYS = {
   accessToken: "aroundu_access_token",

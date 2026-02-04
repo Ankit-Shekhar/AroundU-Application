@@ -13,9 +13,7 @@ function inferSocketUrl() {
 
   if (import.meta.env.DEV) return "http://localhost:8000";
 
-  // eslint-disable-next-line no-console
-  console.error("Missing VITE_SOCKET_URL (or VITE_API_BASE_URL). Configure it in Vercel env vars.");
-  return "";
+  return "https://aroundu-application.onrender.com";
 }
 
 export const createSocket = (token) => {
