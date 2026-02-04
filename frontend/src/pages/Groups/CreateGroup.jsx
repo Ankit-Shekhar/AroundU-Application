@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { groupService } from "../../services/group.service";
 import { GROUP_CATEGORIES } from "../../constants/groupCategories";
+import MapView from "../../components/map/MapView";
 
 export default function CreateGroup() {
   const nav = useNavigate();
@@ -19,6 +20,12 @@ export default function CreateGroup() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const latNum = Number.parseFloat(latitude);
+  const lonNum = Number.parseFloat(longitude);
+  const hasPreviewCoords = Number.isFinite(latNum) && Number.isFinite(lonNum);
+  const radiusKmNum = Number.parseFloat(radius);
+  const radiusMeters = Number.isFinite(radiusKmNum) && radiusKmNum > 0 ? radiusKmNum * 1000 : null;
 
   async function autofillLocation() {
     setError("");
@@ -65,7 +72,7 @@ export default function CreateGroup() {
         description,
         latitude,
         longitude,
-        radius: radius ? Number(radius) : undefined,
+        radiusKm: radius ? Number(radius) : undefined,
       };
 
       const res = await groupService.createGroup(payload);
@@ -210,19 +217,43 @@ export default function CreateGroup() {
 
                 <div className="mt-4">
                   <label className="block text-sm font-semibold text-slate-700">
-                    Group radius (optional, meters)
+                    Group radius (optional, km)
                   </label>
                   <input
                     className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-3 text-base focus:border-blue-500 focus:ring-blue-500"
                     value={radius}
                     onChange={(e) => setRadius(e.target.value)}
-                    placeholder="e.g. 500"
-                    inputMode="numeric"
+                    placeholder="e.g. 2"
+                    inputMode="decimal"
                   />
                   <p className="mt-1 text-xs text-slate-500">
-                    If provided, must be a positive number (backend expects meters).
+                    If provided, must be a positive number (backend expects km).
                   </p>
                 </div>
+
+        <div className="mt-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold text-slate-800">Live preview</h3>
+            <span className="text-xs text-slate-500">Location + radius coverage</span>
+          </div>
+          <div className="mt-3">
+            <MapView
+              className="h-[260px] md:h-[300px]"
+              groups={[]}
+              myLocation={null}
+              preview={
+                hasPreviewCoords
+                  ? { lat: latNum, lon: lonNum, radiusMeters: radiusMeters ?? undefined }
+                  : null
+              }
+            />
+            {!hasPreviewCoords ? (
+              <p className="mt-2 text-xs text-slate-500">
+                Enter valid latitude & longitude to preview on the map.
+              </p>
+            ) : null}
+          </div>
+        </div>
               </div>
 
               <button

@@ -216,7 +216,7 @@ export default function Register() {
           </div>
 
           <button
-            className="w-full rounded-full bg-blue-600 px-4 py-3 text-base font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+            className="w-full rounded-full bg-emerald-600 px-4 py-3 text-base font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
             disabled={loading}
             type="submit"
           >
@@ -229,7 +229,7 @@ export default function Register() {
           Already have an account?{" "}
           <Link
             to="/login"
-            className="font-semibold text-blue-600 hover:underline"
+            className="font-semibold text-emerald-400 hover:underline"
           >
             Login
           </Link>

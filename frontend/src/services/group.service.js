@@ -37,14 +37,14 @@ export const groupService = {
     return { groups: normalizeGroups(groups) };
   },
 
-  async createGroup({ name, category, description, latitude, longitude, radius }) {
+  async createGroup({ name, category, description, latitude, longitude, radiusKm }) {
     const { data } = await api.post(API.GROUP.CREATE, {
       name,
       category,
       description,
       latitude,
       longitude,
-      radius,
+      radiusKm,
     });
     const group = unwrapApiResponse(data);
     return { group: normalizeGroup(group) };

@@ -10,7 +10,7 @@ import { ensureDefaultCommunity } from "../utils/communities.js";
 
 // 1️⃣ createGroup
 const createGroup = asyncHandler(async (req, res) => {
-  const { name, category, description, latitude, longitude, radius } = req.body || {};
+  const { name, category, description, latitude, longitude, radiusKm, radius } = req.body || {};
 
   // Validate required fields
   const nameValid = typeof name === "string" && name.trim().length > 0;
@@ -23,9 +23,17 @@ const createGroup = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Name, category, latitude, and longitude are required");
   }
 
-  // radius optional (meters). If provided, validate numeric
+  // radius optional.
+  // Preferred input: radiusKm (kilometers) from the client.
+  // Back-compat: radius (meters).
   let radiusValue;
-  if (radius !== undefined) {
+  if (radiusKm !== undefined) {
+    const rKm = parseFloat(radiusKm);
+    if (!Number.isFinite(rKm) || rKm <= 0) {
+      throw new ApiError(400, "Radius must be a positive number in km");
+    }
+    radiusValue = rKm * 1000;
+  } else if (radius !== undefined) {
     const r = parseFloat(radius);
     if (!Number.isFinite(r) || r <= 0) {
       throw new ApiError(400, "Radius must be a positive number in meters");
@@ -100,15 +108,31 @@ const getNearbyGroups = asyncHandler(async (req, res) => {
   // Convert km to meters
   const maxDistanceMeters = Math.round(radiusKm * 1000);
 
-  // Run geospatial query for nearby groups
-  const nearbyGroups = await Group.find({
-    location: {
-      $near: {
-        $geometry: { type: "Point", coordinates: coords },
-        $maxDistance: maxDistanceMeters,
+  // Run geospatial query for nearby groups.
+  // Also enforce per-group radius: only return groups where user distance <= group.radius (meters).
+  const nearbyGroups = await Group.aggregate([
+    {
+      $geoNear: {
+        near: { type: "Point", coordinates: coords },
+        distanceField: "distance",
+        spherical: true,
+        maxDistance: maxDistanceMeters,
+        query: {},
       },
     },
-  });
+    {
+      $match: {
+        $expr: {
+          $lte: ["$distance", { $ifNull: ["$radius", 1000] }],
+        },
+      },
+    },
+    {
+      $project: {
+        distance: 0,
+      },
+    },
+  ]);
 
   return res
     .status(200)

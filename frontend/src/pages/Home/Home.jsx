@@ -120,10 +120,16 @@ export default function Home() {
                   </>
                 ) : (
                   <>
-                    <Link to="/register" className={primaryBtn}>
+                    <Link
+                      to="/register"
+                      className="inline-flex items-center justify-center rounded-full bg-emerald-600 px-6 py-3 text-base font-semibold text-white shadow hover:bg-emerald-700 transition"
+                    >
                       Get started — it’s free
                     </Link>
-                    <Link to="/login" className={outlineBtn}>
+                    <Link
+                      to="/login"
+                      className="inline-flex items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 px-6 py-3 text-base font-semibold text-emerald-800 hover:bg-emerald-100 transition dark:border-emerald-900/50 dark:bg-emerald-950/25 dark:text-emerald-200 dark:hover:bg-emerald-950/35"
+                    >
                       I already have an account
                     </Link>
                   </>

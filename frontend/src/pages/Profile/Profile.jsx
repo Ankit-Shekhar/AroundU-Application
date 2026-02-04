@@ -91,7 +91,7 @@ export default function Profile() {
 						</p>
 					</div>
 					<button
-						className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+						className="rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 transition"
 						type="button"
 						onClick={logout}
 					>

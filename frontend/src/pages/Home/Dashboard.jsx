@@ -129,7 +129,13 @@ export default function Dashboard() {
               />
             </div>
 
-            <button onClick={handleLogout} className={outlineSmallBtn}>
+            <button
+              onClick={handleLogout}
+              className={
+                "inline-flex items-center justify-center rounded-full border border-rose-300 bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 " +
+                "dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200 dark:hover:bg-rose-950/45"
+              }
+            >
               Logout
             </button>
           </div>

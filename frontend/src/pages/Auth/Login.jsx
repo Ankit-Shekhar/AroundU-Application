@@ -89,7 +89,7 @@ export default function Login() {
           </div>
 
           <button
-            className="w-full rounded-full bg-blue-600 px-4 py-3 text-base font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+            className="w-full rounded-full bg-emerald-600 px-4 py-3 text-base font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
             disabled={loading}
             type="submit"
           >
@@ -97,7 +97,7 @@ export default function Login() {
           </button>
 
           <div className="text-center text-sm text-slate-600">
-            <Link to="/forgot-password" className="font-semibold text-blue-600 hover:underline">
+            <Link to="/forgot-password" className="font-semibold text-emerald-400 hover:underline">
               Forgot password?
             </Link>
           </div>
@@ -108,7 +108,7 @@ export default function Login() {
           New here?{" "}
           <Link
             to="/register"
-            className="font-semibold text-blue-600 hover:underline"
+            className="font-semibold text-emerald-400 hover:underline"
           >
             Create an account
           </Link>

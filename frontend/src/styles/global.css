@@ -109,3 +109,57 @@ body {
 .like-pop {
 	animation: like-pop 220ms ease-out;
 }
+
+/* ---------------- Global Button Hover/Focus Effects ---------------- */
+
+:root {
+	--au-hover-shadow: 0 14px 30px rgba(15, 23, 42, 0.18);
+	--au-active-shadow: 0 10px 22px rgba(15, 23, 42, 0.14);
+	--au-focus-outline: rgba(59, 130, 246, 0.55);
+}
+
+.dark {
+	--au-hover-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+	--au-active-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+	--au-focus-outline: rgba(96, 165, 250, 0.55);
+}
+
+@layer base {
+	/* Buttons */
+	button,
+	a[role="button"],
+	/* Button-like links (Tailwind patterns used across this repo) */
+	a[class*="rounded"][class*="px-"][class*="py-"] {
+		transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+		will-change: transform;
+	}
+
+	button:disabled {
+		transform: none;
+		box-shadow: none;
+		filter: none;
+	}
+
+	button:not(:disabled):hover,
+	a[role="button"]:hover,
+	a[class*="rounded"][class*="px-"][class*="py-"]:hover {
+		transform: translateY(-1px);
+		box-shadow: var(--au-hover-shadow);
+		filter: saturate(1.06);
+	}
+
+	button:not(:disabled):active,
+	a[role="button"]:active,
+	a[class*="rounded"][class*="px-"][class*="py-"]:active {
+		transform: translateY(0);
+		box-shadow: var(--au-active-shadow);
+		filter: saturate(1.02);
+	}
+
+	button:focus-visible,
+	a[role="button"]:focus-visible,
+	a[class*="rounded"][class*="px-"][class*="py-"]:focus-visible {
+		outline: 2px solid var(--au-focus-outline);
+		outline-offset: 2px;
+	}
+}

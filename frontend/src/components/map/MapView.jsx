@@ -1,6 +1,6 @@
 
 import React, { useEffect, useMemo } from "react";
-import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 
 const greenPinSvg = `
@@ -17,12 +17,13 @@ const greenGroupPinIcon = new L.Icon({
 	popupAnchor: [0, -42],
 });
 
-function FitBounds({ points, myPos }) {
+function FitBounds({ points, myPos, previewPos }) {
 	const map = useMap();
 
 	useEffect(() => {
 		const latLngs = [];
 		if (Array.isArray(myPos)) latLngs.push(L.latLng(myPos[0], myPos[1]));
+		if (Array.isArray(previewPos)) latLngs.push(L.latLng(previewPos[0], previewPos[1]));
 		for (const p of points || []) {
 			if (Array.isArray(p?.pos)) latLngs.push(L.latLng(p.pos[0], p.pos[1]));
 		}
@@ -39,7 +40,7 @@ function FitBounds({ points, myPos }) {
 			maxZoom: 14,
 			animate: true,
 		});
-	}, [map, points, myPos]);
+	}, [map, points, myPos, previewPos]);
 
 	return null;
 }
@@ -55,7 +56,7 @@ function toLatLngFromGeoJson(location) {
 	return [lat, lon];
 }
 
-export default function MapView({ className = "", groups = [], myLocation = null }) {
+export default function MapView({ className = "", groups = [], myLocation = null, preview = null }) {
 	const points = useMemo(() => {
 		if (!Array.isArray(groups)) return [];
 		return groups
@@ -66,6 +67,21 @@ export default function MapView({ className = "", groups = [], myLocation = null
 			.filter((x) => Array.isArray(x.pos));
 	}, [groups]);
 
+	const previewPos = useMemo(() => {
+		if (!preview || typeof preview !== "object") return null;
+		const lat = Number(preview.lat);
+		const lon = Number(preview.lon);
+		if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+		return [lat, lon];
+	}, [preview]);
+
+	const previewRadiusMeters = useMemo(() => {
+		if (!preview || typeof preview !== "object") return null;
+		const r = Number(preview.radiusMeters);
+		if (!Number.isFinite(r) || r <= 0) return null;
+		return r;
+	}, [preview]);
+
 	const myPos = useMemo(() => toLatLngFromGeoJson(myLocation), [myLocation]);
 
 	const mapDefaults = useMemo(() => {
@@ -73,11 +89,14 @@ export default function MapView({ className = "", groups = [], myLocation = null
 		if (Array.isArray(myPos)) {
 			return { center: myPos, zoom: 12 };
 		}
+		if (Array.isArray(previewPos)) {
+			return { center: previewPos, zoom: 12 };
+		}
 		if (points.length > 0) {
 			return { center: points[0].pos, zoom: 12 };
 		}
 		return { center: [20, 0], zoom: 2 };
-	}, [points, myPos]);
+	}, [points, myPos, previewPos]);
 
 	return (
 		<div
@@ -120,24 +139,84 @@ export default function MapView({ className = "", groups = [], myLocation = null
 					</CircleMarker>
 				) : null}
 
-				{points.map(({ group, pos }) => (
-					<Marker
-						key={group?.id || group?._id || group?.name || String(pos)}
-						position={pos}
-						icon={greenGroupPinIcon}
-					>
-						<Popup>
-							<div className="space-y-1">
-								<div className="font-semibold text-slate-900">{group?.name || "Nearby group"}</div>
-								<div className="text-xs text-slate-600">
-									{group?.category ? String(group.category) : "Suggested near you"}
+				{Array.isArray(previewPos) ? (
+					<>
+						{previewRadiusMeters ? (
+							<Circle
+								center={previewPos}
+								radius={Math.max(10, previewRadiusMeters)}
+								pathOptions={{
+									color: "#2563eb",
+									weight: 2,
+									opacity: 0.55,
+									fillColor: "#60a5fa",
+									fillOpacity: 0.10,
+								}}
+							/>
+						) : null}
+
+						<CircleMarker
+							center={previewPos}
+							radius={9}
+							pathOptions={{
+								color: "#ffffff",
+								weight: 3,
+								fillColor: "#2563eb",
+								fillOpacity: 0.95,
+							}}
+						>
+							<Popup>
+								<div className="space-y-1">
+									<div className="font-semibold">Group location preview</div>
+									<div className="text-xs text-slate-600">
+										{previewRadiusMeters
+											? `Radius: ${(previewRadiusMeters / 1000).toFixed(2)} km`
+											: "Set a radius to preview coverage"}
+									</div>
+									<div className="text-[11px] text-slate-500">
+										{previewPos[0].toFixed(5)}, {previewPos[1].toFixed(5)}
+									</div>
 								</div>
-							</div>
-						</Popup>
-					</Marker>
+							</Popup>
+						</CircleMarker>
+					</>
+				) : null}
+
+				{points.map(({ group, pos }) => (
+					<React.Fragment key={group?.id || group?._id || group?.name || String(pos)}>
+						{Number.isFinite(Number(group?.radius)) ? (
+							<Circle
+								center={pos}
+								radius={Math.max(10, Number(group.radius))}
+								pathOptions={{
+									color: "#22c55e",
+									weight: 1,
+									opacity: 0.35,
+									fillColor: "#22c55e",
+									fillOpacity: 0.06,
+								}}
+							/>
+						) : null}
+
+						<Marker position={pos} icon={greenGroupPinIcon}>
+							<Popup>
+								<div className="space-y-1">
+									<div className="font-semibold text-slate-900">{group?.name || "Nearby group"}</div>
+									<div className="text-xs text-slate-600">
+										{group?.category ? String(group.category) : "Suggested near you"}
+									</div>
+									{Number.isFinite(Number(group?.radius)) ? (
+										<div className="text-[11px] text-slate-500">
+											Radius: {(Number(group.radius) / 1000).toFixed(2)} km
+										</div>
+									) : null}
+								</div>
+							</Popup>
+						</Marker>
+					</React.Fragment>
 				))}
 
-				<FitBounds points={points} myPos={myPos} />
+				<FitBounds points={points} myPos={myPos} previewPos={previewPos} />
 			</MapContainer>
 		</div>
 	);

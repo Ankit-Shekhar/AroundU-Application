@@ -96,7 +96,7 @@ function AppHeader() {
               <span className="text-base text-slate-600 font-medium dark:text-slate-300">{user?.name || user?.email}</span>
               <button
                 onClick={handleLogout}
-                className="rounded-full bg-slate-900 px-6 py-3 text-base font-semibold text-white hover:bg-slate-700 transition"
+                className="rounded-full bg-rose-600 px-6 py-3 text-base font-semibold text-white hover:bg-rose-700 transition"
               >
                 Logout
               </button>
@@ -105,13 +105,13 @@ function AppHeader() {
             <>
               <Link
                 to="/login"
-                className="text-xl font-bold text-slate-700 hover:text-blue-600 px-6 py-3 rounded-md transition"
+                className="text-xl font-bold text-emerald-700 hover:text-emerald-600 hover:bg-emerald-50/60 px-6 py-3 rounded-md transition dark:text-emerald-300 dark:hover:bg-emerald-950/25"
               >
                 Login
               </Link>
               <Link
                 to="/register"
-                className="rounded-full bg-blue-600 px-8 py-3 text-xl font-bold text-white hover:bg-blue-700 transition"
+                className="rounded-full bg-emerald-600 px-8 py-3 text-xl font-bold text-white hover:bg-emerald-700 transition"
               >
                 Sign up
               </Link>
@@ -146,7 +146,7 @@ function AppHeader() {
                   <span className="text-sm text-slate-500">{user?.name || user?.email}</span>
                   <button
                     onClick={handleLogout}
-                    className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+                    className="rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 transition"
                   >
                     Logout
                   </button>
@@ -156,13 +156,13 @@ function AppHeader() {
               <div className="flex flex-col gap-3">
                 <Link
                   to="/login"
-                  className="rounded-lg bg-slate-900 px-6 py-4 text-center text-xl font-bold text-white"
+                  className="rounded-lg bg-emerald-600 px-6 py-4 text-center text-xl font-bold text-white hover:bg-emerald-700 transition"
                 >
                   Login
                 </Link>
                 <Link
                   to="/register"
-                  className="rounded-lg bg-blue-600 px-6 py-4 text-center text-xl font-bold text-white"
+                  className="rounded-lg bg-emerald-600 px-6 py-4 text-center text-xl font-bold text-white hover:bg-emerald-700 transition"
                 >
                   Sign up
                 </Link>
