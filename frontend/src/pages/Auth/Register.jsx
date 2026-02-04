@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import FilePickerButton from "../../components/common/FilePickerButton";
@@ -13,11 +13,37 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState("");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
   const [locStatus, setLocStatus] = useState("idle");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!avatarFile) {
+      setAvatarPreviewUrl("");
+      return undefined;
+    }
+
+    const nextUrl = URL.createObjectURL(avatarFile);
+    setAvatarPreviewUrl(nextUrl);
+
+    return () => {
+      URL.revokeObjectURL(nextUrl);
+    };
+  }, [avatarFile]);
+
+  function handleAvatarChange(e) {
+    setError("");
+    const file = e.target.files?.[0] || null;
+    if (file && !String(file.type || "").startsWith("image/")) {
+      setAvatarFile(null);
+      setError("Please select a valid image file.");
+      return;
+    }
+    setAvatarFile(file);
+  }
 
   async function autofillLocation() {
     setError("");
@@ -163,9 +189,23 @@ export default function Register() {
 			<FilePickerButton
 				accept="image/*"
 				required
-				onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+        onChange={handleAvatarChange}
 				className="mt-2"
 			/>
+
+      {avatarPreviewUrl ? (
+        <div className="mt-3 flex items-center gap-3 rounded-xl border border-white/10 bg-slate-950/50 p-3">
+          <img
+            src={avatarPreviewUrl}
+            alt="Avatar preview"
+            className="h-14 w-14 rounded-full object-cover ring-2 ring-white/10"
+          />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-slate-100">Preview</p>
+            <p className="truncate text-xs text-slate-300">{avatarFile?.name}</p>
+          </div>
+        </div>
+      ) : null}
             <p className="mt-1 text-xs text-slate-400">
               The backend requires an avatar upload during registration.
             </p>
