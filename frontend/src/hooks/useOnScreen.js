@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from "react";
 
 export function useOnScreen(options) {
   const ref = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(() => typeof IntersectionObserver === "undefined");
 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
 
     if (typeof IntersectionObserver === "undefined") {
-      setIsVisible(true);
       return;
     }
 

@@ -5,7 +5,7 @@ import Post from "../models/post.model.js";
 import GroupMember from "../models/groupMember.model.js";
 import CommunityMember from "../models/communityMember.model.js";
 import mongoose from "mongoose";
-import { uploadOnCloudinary } from "../utils/cloudinary.js";
+import { uploadOnCloudinary, deleteFromCloudinaryByPublicId, deleteFromCloudinaryByUrl } from "../utils/cloudinary.js";
 import { getIO } from "../sockets/index.js";
 
 // 1️⃣ createPost
@@ -68,6 +68,8 @@ const createPost = asyncHandler(async (req, res) => {
     userId,
     caption,
     mediaUrl: uploaded.url,
+    mediaPublicId: uploaded.public_id,
+    mediaResourceType: uploaded.resource_type || mediaType,
     mediaType,
   });
 
@@ -106,7 +108,7 @@ const getGroupPosts = asyncHandler(async (req, res) => {
 
   // Aggregation: join likes, count likes, compute isLikedByMe (if authed), sort newest first
   const pipeline = [
-    { $match: { groupId: groupObjectId } },
+    { $match: { groupId: groupObjectId, isDeletedForEveryone: { $ne: true } } },
     {
       $lookup: {
         from: "likes",
@@ -117,6 +119,11 @@ const getGroupPosts = asyncHandler(async (req, res) => {
     },
     { $addFields: { likesCount: { $size: "$likes" } } },
   ];
+
+  if (userId) {
+    pipeline.unshift({ $match: { groupId: groupObjectId, isDeletedForEveryone: { $ne: true }, deletedFor: { $ne: userId } } });
+    pipeline.splice(1, 1);
+  }
 
   if (userId) {
     pipeline.push(
@@ -174,7 +181,7 @@ const getCommunityPosts = asyncHandler(async (req, res) => {
   }
 
   const pipeline = [
-    { $match: { communityId: communityObjectId } },
+    { $match: { communityId: communityObjectId, isDeletedForEveryone: { $ne: true } } },
     {
       $lookup: {
         from: "likes",
@@ -185,6 +192,11 @@ const getCommunityPosts = asyncHandler(async (req, res) => {
     },
     { $addFields: { likesCount: { $size: "$likes" } } },
   ];
+
+  if (userId) {
+    pipeline.unshift({ $match: { communityId: communityObjectId, isDeletedForEveryone: { $ne: true }, deletedFor: { $ne: userId } } });
+    pipeline.splice(1, 1);
+  }
 
   if (userId) {
     pipeline.push(
@@ -224,4 +236,111 @@ const getCommunityPosts = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, "Community feed fetched", feed));
 });
 
-export { createPost, getGroupPosts, getCommunityPosts };
+
+const deletePostForMe = asyncHandler(async (req, res) => {
+  const { postId } = req.params || {};
+  const userId = await req.user?._id;
+  if (!userId) throw new ApiError(401, "Unauthorized");
+  if (!postId) throw new ApiError(400, "postId is required");
+
+  const post = await Post.findById(postId);
+  if (!post) throw new ApiError(404, "Post not found");
+
+  if (String(post.userId) !== String(userId)) {
+    throw new ApiError(403, "Only the sender can delete this post");
+  }
+
+  // Verify membership
+  if (post.groupId) {
+    const membership = await GroupMember.findOne({ userId, groupId: post.groupId });
+    if (!membership) throw new ApiError(403, "You are not a member of this group");
+  }
+  if (post.communityId) {
+    const membership = await CommunityMember.findOne({ userId, communityId: post.communityId });
+    if (!membership) throw new ApiError(403, "You are not a member of this community");
+  }
+
+  const updated = await Post.findByIdAndUpdate(
+    postId,
+    { $addToSet: { deletedFor: userId } },
+    { new: true }
+  );
+
+  return res.status(200).json(new ApiResponse(200, "Post deleted for you", updated));
+});
+
+
+const deletePostForEveryone = asyncHandler(async (req, res) => {
+  const { postId } = req.params || {};
+  const userId = await req.user?._id;
+  if (!userId) throw new ApiError(401, "Unauthorized");
+  if (!postId) throw new ApiError(400, "postId is required");
+
+  const post = await Post.findById(postId);
+  if (!post) throw new ApiError(404, "Post not found");
+
+  if (String(post.userId) !== String(userId)) {
+    throw new ApiError(403, "Only the sender can delete this post");
+  }
+
+  // Verify membership
+  if (post.groupId) {
+    const membership = await GroupMember.findOne({ userId, groupId: post.groupId });
+    if (!membership) throw new ApiError(403, "You are not a member of this group");
+  }
+  if (post.communityId) {
+    const membership = await CommunityMember.findOne({ userId, communityId: post.communityId });
+    if (!membership) throw new ApiError(403, "You are not a member of this community");
+  }
+
+  // NOTE: For feeds, sender can delete for everyone anytime (no 24h window).
+
+  // Delete media from Cloudinary (best-effort)
+  try {
+    if (post.mediaPublicId) {
+      await deleteFromCloudinaryByPublicId(post.mediaPublicId, post.mediaResourceType || post.mediaType);
+    } else if (post.mediaUrl) {
+      await deleteFromCloudinaryByUrl(post.mediaUrl, post.mediaResourceType || post.mediaType || "auto");
+    }
+  } catch (_) {
+    // ignore cloudinary errors
+  }
+
+  const updated = await Post.findByIdAndUpdate(
+    postId,
+    {
+      $set: {
+        isDeletedForEveryone: true,
+        deletedForEveryoneAt: new Date(),
+        deletedForEveryoneBy: userId,
+        deletedFor: [],
+      },
+      $unset: {
+        caption: 1,
+        mediaUrl: 1,
+        mediaType: 1,
+        mediaPublicId: 1,
+        mediaResourceType: 1,
+      },
+    },
+    { new: true }
+  );
+
+  try {
+    const io = getIO();
+    const roomId = String(post.groupId || post.communityId);
+    io.to(roomId).emit("postDeleted", { roomId, postId: String(postId) });
+  } catch (_) {
+    // ignore socket errors
+  }
+
+  return res.status(200).json(new ApiResponse(200, "Post deleted for everyone", updated));
+});
+
+export {
+  createPost,
+  getGroupPosts,
+  getCommunityPosts,
+  deletePostForMe,
+  deletePostForEveryone,
+};

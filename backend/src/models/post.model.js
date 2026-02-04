@@ -28,10 +28,39 @@ const postSchema = new Schema(
             type: String,
         },
 
+        mediaPublicId: {
+            type: String,
+        },
+
+        mediaResourceType: {
+            type: String,
+            enum: ["image", "video"],
+        },
+
         mediaType: {
             type: String,
             enum: ["image", "video"],
-            required: true
+            required: false
+        },
+
+        // Sender-only deletion
+        deletedFor: [{
+            type: Schema.Types.ObjectId,
+            ref: "User"
+        }],
+
+        isDeletedForEveryone: {
+            type: Boolean,
+            default: false,
+        },
+
+        deletedForEveryoneAt: {
+            type: Date,
+        },
+
+        deletedForEveryoneBy: {
+            type: Schema.Types.ObjectId,
+            ref: "User",
         },
     },
     {

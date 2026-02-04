@@ -5,6 +5,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useLocation } from "../../hooks/useLocation";
 import { groupService } from "../../services/group.service";
 import MapView from "../../components/map/MapView";
+import meetingImage from "../../assets/meeting.jpg";
 
 /* ---------------- BUTTON STYLES ---------------- */
 
@@ -94,7 +95,7 @@ export default function Dashboard() {
           <div className="flex flex-col items-end gap-3">
             <div className="w-full max-w-xs overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
               <img
-                src="/src/assets/images/meeting.jpg"
+                src={meetingImage}
                 alt="Community meeting"
                 className="w-full object-cover"
               />

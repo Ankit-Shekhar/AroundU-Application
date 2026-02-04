@@ -89,6 +89,21 @@ export default function SocketProvider({ token, isAuthed, children }) {
         socketRef.current?.on("newMessage", wrapped);
         return () => socketRef.current?.off("newMessage", wrapped);
       },
+
+      onMessageUpdated(handler) {
+        const wrapped = (payload) => {
+          const msg = normalizeIncomingMessage(payload);
+          handler?.(msg, payload);
+        };
+        socketRef.current?.on("messageUpdated", wrapped);
+        return () => socketRef.current?.off("messageUpdated", wrapped);
+      },
+
+      onPostDeleted(handler) {
+        const wrapped = (payload) => handler?.(payload);
+        socketRef.current?.on("postDeleted", wrapped);
+        return () => socketRef.current?.off("postDeleted", wrapped);
+      },
     }),
     [connected]
   );

@@ -6,6 +6,8 @@ import { useLocation } from "../../hooks/useLocation";
 import { groupService } from "../../services/group.service";
 import MapView from "../../components/map/MapView";
 import landingVideo from "../../assets/landingPage_video.mp4";
+import parkImage from "../../assets/park.jpg";
+import worldImage from "../../assets/world.jpg";
 
 const primaryBtn =
   "inline-flex items-center justify-center rounded-full bg-blue-600 px-6 py-3 text-base font-semibold text-white shadow hover:bg-blue-700 transition";
@@ -87,20 +89,20 @@ export default function Home() {
 
       <div className="relative z-10 mx-auto max-w-7xl space-y-12 px-4 py-10 md:px-6">
         {/* HERO */}
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-50 to-white border border-blue-100 p-8 shadow-sm md:p-12">
+        <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-slate-950/65 backdrop-blur-md p-8 shadow-sm md:p-12">
           <div className="flex flex-col gap-10 md:flex-row md:items-center md:justify-between">
             <div className="max-w-xl space-y-6">
               <span className="inline-flex rounded-full bg-blue-600 px-4 py-1.5 text-sm font-semibold uppercase tracking-wider text-white">
                 AroundU · Local communities
               </span>
 
-              <h1 className="text-4xl font-bold leading-tight tracking-tight text-slate-900 md:text-5xl">
+              <h1 className="text-4xl font-bold leading-tight tracking-tight text-white md:text-5xl">
                 Find your people
                 <br className="hidden sm:block" />
                 and meet offline.
               </h1>
 
-              <p className="text-base leading-relaxed text-slate-600">
+              <p className="text-base leading-relaxed text-slate-200">
                 AroundU helps you discover nearby groups for sports, fitness, volunteering,
                 and social causes. It’s designed to get you out of the scroll and into real
                 conversations.
@@ -128,7 +130,7 @@ export default function Home() {
                 )}
               </div>
 
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-400">
                 {isAuthed
                   ? `Signed in as ${user?.name || user?.email}. Location status: ${locationStatus}.`
                   : "Location is requested only once to find nearby groups — no tracking."}
@@ -138,7 +140,7 @@ export default function Home() {
             <div className="w-full max-w-sm">
               <div className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
                 <img
-                  src="/src/assets/images/park.jpg"
+                  src={parkImage}
                   alt="People meeting in a park"
                   className="h-72 w-full object-cover"
                 />
@@ -222,7 +224,7 @@ export default function Home() {
           <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
             <div className="overflow-hidden rounded-xl border border-slate-200">
               <img
-                src="/src/assets/images/world.jpg"
+                src={worldImage}
                 alt="India map"
                 className="h-64 w-full object-cover"
               />

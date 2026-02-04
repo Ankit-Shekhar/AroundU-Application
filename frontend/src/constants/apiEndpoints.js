@@ -41,6 +41,8 @@ export const API = {
     CREATE_COMMUNITY: "/post/create-community-post",
     FEED: (groupId) => `/post/${groupId}/get-group-posts`,
     COMMUNITY_FEED: (communityId) => `/post/${communityId}/get-community-posts`,
+    DELETE_FOR_ME: (postId) => `/post/${postId}/delete-for-me`,
+    DELETE_FOR_EVERYONE: (postId) => `/post/${postId}/delete-for-everyone`,
   },
 
   LIKE: {
@@ -64,5 +66,8 @@ export const API = {
 
     COMMUNITY_HISTORY: (communityId) => `/message/${communityId}/get-community-messages`,
     COMMUNITY_CREATE: (communityId) => `/message/${communityId}/create-community-message`,
+
+    DELETE_FOR_ME: (messageId) => `/message/${messageId}/delete-for-me`,
+    DELETE_FOR_EVERYONE: (messageId) => `/message/${messageId}/delete-for-everyone`,
   },
 };

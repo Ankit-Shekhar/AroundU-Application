@@ -1,7 +1,14 @@
 import { Router } from "express";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
-import { getGroupMessages, createMessage, getCommunityMessages, createCommunityMessage } from "../controllers/message.controllers.js";
+import {
+	getGroupMessages,
+	createMessage,
+	getCommunityMessages,
+	createCommunityMessage,
+	deleteMessageForMe,
+	deleteMessageForEveryone,
+} from "../controllers/message.controllers.js";
 
 const router = Router();
 
@@ -21,5 +28,9 @@ router.post(
 	upload.single("media"),
 	createCommunityMessage
 );
+
+// Delete message for me / everyone (sender-only)
+router.delete("/:messageId/delete-for-me", verifyJWT, deleteMessageForMe);
+router.delete("/:messageId/delete-for-everyone", verifyJWT, deleteMessageForEveryone);
 
 export default router;

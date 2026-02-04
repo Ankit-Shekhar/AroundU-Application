@@ -18,8 +18,14 @@ export default function CommunityChat() {
   const categoryKey = String(category || "").toLowerCase();
   const label = CATEGORY_LABELS[categoryKey] || "Community";
 
-  const { connected, joinCommunityRoom, leaveCommunityRoom, sendCommunityMessage, onCommunityMessage } =
-    useSocket();
+  const {
+    connected,
+    joinCommunityRoom,
+    leaveCommunityRoom,
+    sendCommunityMessage,
+    onCommunityMessage,
+    onMessageUpdated,
+  } = useSocket();
 
   const { user } = useAuth();
   const currentUserId = user?._id || user?.id || null;
@@ -112,11 +118,38 @@ export default function CommunityChat() {
       });
     });
 
+    const offUpdated = onMessageUpdated?.((updatedMsg, payload) => {
+      if (!updatedMsg) return;
+      const msgRoom = payload?.roomId;
+      const belongs =
+        (updatedMsg.communityId && String(updatedMsg.communityId) === String(communityId)) ||
+        (msgRoom && String(msgRoom) === String(communityId));
+      if (!belongs) return;
+
+      const id = updatedMsg.id || updatedMsg._id;
+      if (!id) return;
+
+      setMessages((prev) => prev.map((m) => ((m.id || m._id) === id ? updatedMsg : m)));
+    });
+
     return () => {
       off?.();
+      offUpdated?.();
       leaveCommunityRoom(communityId);
     };
-  }, [community?.id, joinCommunityRoom, leaveCommunityRoom, onCommunityMessage]);
+  }, [community?.id, joinCommunityRoom, leaveCommunityRoom, onCommunityMessage, onMessageUpdated]);
+
+  function removeMessageById(messageId) {
+    if (!messageId) return;
+    setMessages((prev) => prev.filter((m) => (m.id || m._id) !== messageId));
+  }
+
+  function updateMessageInState(updated) {
+    if (!updated) return;
+    const id = updated.id || updated._id;
+    if (!id) return;
+    setMessages((prev) => prev.map((m) => ((m.id || m._id) === id ? updated : m)));
+  }
 
   const canSend = useMemo(() => text.trim().length > 0 || !!mediaFile, [text, mediaFile]);
 
@@ -216,7 +249,12 @@ export default function CommunityChat() {
           <div className="space-y-2">
             {messages.map((m, idx) => (
               <div key={m.id || m._id || idx} className="my-1">
-                <MessageBubble message={m} currentUserId={currentUserId} />
+                <MessageBubble
+                  message={m}
+                  currentUserId={currentUserId}
+                  onRemove={removeMessageById}
+                  onUpdate={updateMessageInState}
+                />
               </div>
             ))}
           </div>

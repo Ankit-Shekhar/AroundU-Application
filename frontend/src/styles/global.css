@@ -16,6 +16,19 @@ body {
 	color: rgb(226 232 240);
 }
 
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.dark textarea,
+.dark select {
+	background-color: rgb(15 23 42);
+	color: rgb(226 232 240);
+	border-color: rgb(30 41 59);
+}
+
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"])::placeholder,
+.dark textarea::placeholder {
+	color: rgb(148 163 184);
+}
+
 /* Dark mode overrides for common light utility classes */
 .dark .bg-white {
 	background-color: rgb(15 23 42);
@@ -43,6 +56,42 @@ body {
 
 .dark .bg-slate-100 {
 	background-color: rgb(30 41 59);
+}
+
+/* Dark mode overrides for common hover utility classes */
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-gray-100:hover {
+	background-color: rgb(30 41 59);
+}
+
+.dark .hover\:bg-blue-50:hover {
+	background-color: rgba(37, 99, 235, 0.14);
+}
+
+.dark .hover\:border-blue-200:hover {
+	border-color: rgba(59, 130, 246, 0.55);
+}
+
+.dark .hover\:bg-red-50:hover {
+	background-color: rgba(239, 68, 68, 0.12);
+}
+
+.dark .hover\:bg-emerald-50:hover {
+	background-color: rgba(16, 185, 129, 0.12);
+}
+
+/* Gray utility normalization (some pages use gray-* instead of slate-*) */
+.dark .text-gray-900,
+.dark .text-gray-800,
+.dark .text-gray-700,
+.dark .text-gray-600 {
+	color: rgb(226 232 240);
+}
+
+.dark .border-gray-200,
+.dark .border-gray-300 {
+	border-color: rgb(30 41 59);
 }
 
 @keyframes like-pop {

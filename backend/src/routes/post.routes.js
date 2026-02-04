@@ -1,7 +1,13 @@
 import { Router } from "express";
 import { optionalJWT, verifyJWT } from "../middlewares/auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
-import { createPost, getGroupPosts, getCommunityPosts } from "../controllers/post.controllers.js";
+import {
+	createPost,
+	getGroupPosts,
+	getCommunityPosts,
+	deletePostForMe,
+	deletePostForEveryone,
+} from "../controllers/post.controllers.js";
 
 const router = Router();
 
@@ -16,5 +22,9 @@ router.get("/:groupId/get-group-posts", optionalJWT, getGroupPosts);
 
 // Get posts for a community
 router.get("/:communityId/get-community-posts", optionalJWT, getCommunityPosts);
+
+// Delete posts for me / everyone (sender-only)
+router.delete("/:postId/delete-for-me", verifyJWT, deletePostForMe);
+router.delete("/:postId/delete-for-everyone", verifyJWT, deletePostForEveryone);
 
 export default router;

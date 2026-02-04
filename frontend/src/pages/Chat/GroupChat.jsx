@@ -9,7 +9,14 @@ import FilePickerButton from "../../components/common/FilePickerButton";
 
 export default function GroupChat() {
   const { groupId } = useParams();
-  const { connected, joinGroupRoom, leaveGroupRoom, sendGroupMessage, onGroupMessage } = useSocket();
+  const {
+    connected,
+    joinGroupRoom,
+    leaveGroupRoom,
+    sendGroupMessage,
+    onGroupMessage,
+    onMessageUpdated,
+  } = useSocket();
   const { user } = useAuth();
   const currentUserId = user?._id || user?.id || null;
 
@@ -71,11 +78,39 @@ export default function GroupChat() {
         return [...prev, msg];
       });
     });
+
+    const offUpdated = onMessageUpdated?.((updatedMsg, payload) => {
+      if (!updatedMsg) return;
+      const msgRoom = payload?.roomId;
+      const belongs =
+        (updatedMsg.groupId && String(updatedMsg.groupId) === String(groupId)) ||
+        (msgRoom && String(msgRoom) === String(groupId));
+      if (!belongs) return;
+
+      const id = updatedMsg.id || updatedMsg._id;
+      if (!id) return;
+
+      setMessages((prev) => prev.map((m) => ((m.id || m._id) === id ? updatedMsg : m)));
+    });
+
     return () => {
       off?.();
+      offUpdated?.();
       leaveGroupRoom(groupId);
     };
-  }, [groupId, joinGroupRoom, leaveGroupRoom, onGroupMessage]);
+  }, [groupId, joinGroupRoom, leaveGroupRoom, onGroupMessage, onMessageUpdated]);
+
+  function removeMessageById(messageId) {
+    if (!messageId) return;
+    setMessages((prev) => prev.filter((m) => (m.id || m._id) !== messageId));
+  }
+
+  function updateMessageInState(updated) {
+    if (!updated) return;
+    const id = updated.id || updated._id;
+    if (!id) return;
+    setMessages((prev) => prev.map((m) => ((m.id || m._id) === id ? updated : m)));
+  }
 
   const canSend = useMemo(() => text.trim().length > 0 || !!mediaFile, [text, mediaFile]);
 
@@ -140,7 +175,12 @@ export default function GroupChat() {
           <div className="space-y-2">
             {messages.map((m, idx) => (
               <div key={m.id || m._id || idx} className="my-1">
-                <MessageBubble message={m} currentUserId={currentUserId} />
+                <MessageBubble
+                  message={m}
+                  currentUserId={currentUserId}
+                  onRemove={removeMessageById}
+                  onUpdate={updateMessageInState}
+                />
               </div>
             ))}
           </div>

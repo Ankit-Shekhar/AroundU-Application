@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { communityService } from "../../services/community.service";
 import { postService } from "../../services/post.service";
+import { useSocket } from "../../hooks/useSocket";
+import { useAuth } from "../../hooks/useAuth";
 import PostCard from "../../components/posts/PostCard";
 import FilePickerButton from "../../components/common/FilePickerButton";
 
@@ -16,6 +18,10 @@ export default function CommunityFeed() {
 	const categoryKey = String(category || "").toLowerCase();
 	const label = CATEGORY_LABELS[categoryKey] || "Community";
 
+	const { joinCommunityRoom, leaveCommunityRoom, onPostDeleted } = useSocket();
+	const { user } = useAuth();
+	const currentUserId = user?._id || user?.id || null;
+
 	const [community, setCommunity] = useState(null);
 	const [posts, setPosts] = useState([]);
 	const [loading, setLoading] = useState(true);
@@ -25,6 +31,11 @@ export default function CommunityFeed() {
 	const [caption, setCaption] = useState("");
 	const [mediaFile, setMediaFile] = useState(null);
 	const [uploading, setUploading] = useState(false);
+
+	function removePostById(postId) {
+		if (!postId) return;
+		setPosts((prev) => prev.filter((p) => (p?._id || p?.id) !== postId));
+	}
 
 
 	const canLoad = useMemo(() => ["sports", "fitness", "social"].includes(categoryKey), [categoryKey]);
@@ -70,6 +81,25 @@ export default function CommunityFeed() {
 			cancelled = true;
 		};
 	}, [categoryKey, canLoad]);
+
+	useEffect(() => {
+		const communityId = community?.id;
+		if (!communityId) return;
+
+		joinCommunityRoom(communityId);
+		const offDeleted = onPostDeleted?.((payload) => {
+			const roomId = payload?.roomId;
+			if (roomId && String(roomId) !== String(communityId)) return;
+			const deletedId = payload?.postId;
+			if (!deletedId) return;
+			removePostById(String(deletedId));
+		});
+
+		return () => {
+			offDeleted?.();
+			leaveCommunityRoom(communityId);
+		};
+	}, [community?.id, joinCommunityRoom, leaveCommunityRoom, onPostDeleted]);
 
 	async function joinThisCommunity() {
 		setError("");
@@ -231,7 +261,13 @@ export default function CommunityFeed() {
 				) : (
 					<div className="space-y-3">
 						{posts.map((p) => (
-							<PostCard key={p._id || p.id} post={p} canInteract={isMember} />
+							<PostCard
+								key={p._id || p.id}
+								post={p}
+								canInteract={isMember}
+								currentUserId={currentUserId}
+								onRemove={removePostById}
+							/>
 						))}
 					</div>
 				)}

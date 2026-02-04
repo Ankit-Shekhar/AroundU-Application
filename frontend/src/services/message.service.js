@@ -61,4 +61,16 @@ export const messageService = {
     const message = unwrapApiResponse(data);
     return normalizeMessage(message);
   },
+
+  async deleteForMe(messageId) {
+    const { data } = await api.delete(API.MESSAGES.DELETE_FOR_ME(messageId));
+    const message = unwrapApiResponse(data);
+    return normalizeMessage(message);
+  },
+
+  async deleteForEveryone(messageId) {
+    const { data } = await api.delete(API.MESSAGES.DELETE_FOR_EVERYONE(messageId));
+    const message = unwrapApiResponse(data);
+    return normalizeMessage(message);
+  },
 };

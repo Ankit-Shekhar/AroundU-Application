@@ -2,11 +2,17 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { groupService } from "../../services/group.service";
 import { postService } from "../../services/post.service";
+import { useSocket } from "../../hooks/useSocket";
+import { useAuth } from "../../hooks/useAuth";
 import PostCard from "../../components/posts/PostCard";
 import FilePickerButton from "../../components/common/FilePickerButton";
 
 export default function GroupFeed() {
   const { groupId } = useParams();
+
+  const { joinGroupRoom, leaveGroupRoom, onPostDeleted } = useSocket();
+  const { user } = useAuth();
+  const currentUserId = user?._id || user?.id || null;
 
   const [group, setGroup] = useState(null);
   const [posts, setPosts] = useState([]);
@@ -18,6 +24,27 @@ export default function GroupFeed() {
   const [uploading, setUploading] = useState(false);
 
   const canSubmit = useMemo(() => !!mediaFile && !uploading, [mediaFile, uploading]);
+
+  function removePostById(postId) {
+    if (!postId) return;
+    setPosts((prev) => prev.filter((p) => (p?._id || p?.id) !== postId));
+  }
+
+  useEffect(() => {
+    joinGroupRoom(groupId);
+    const offDeleted = onPostDeleted?.((payload) => {
+      const roomId = payload?.roomId;
+      if (roomId && String(roomId) !== String(groupId)) return;
+      const deletedId = payload?.postId;
+      if (!deletedId) return;
+      removePostById(String(deletedId));
+    });
+
+    return () => {
+      offDeleted?.();
+      leaveGroupRoom(groupId);
+    };
+  }, [groupId, joinGroupRoom, leaveGroupRoom, onPostDeleted]);
 
   async function refreshFeed() {
     setError("");
@@ -178,7 +205,13 @@ export default function GroupFeed() {
         ) : (
           <div className="space-y-3">
             {posts.map((p) => (
-              <PostCard key={p._id || p.id} post={p} canInteract />
+              <PostCard
+                key={p._id || p.id}
+                post={p}
+                canInteract
+                currentUserId={currentUserId}
+                onRemove={removePostById}
+              />
             ))}
           </div>
         )}

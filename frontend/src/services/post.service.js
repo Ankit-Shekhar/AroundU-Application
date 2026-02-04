@@ -48,4 +48,14 @@ export const postService = {
     const { data } = await api.get(API.COMMENT.LIST(postId));
     return unwrapApiResponse(data);
   },
+
+  async deleteForMe(postId) {
+    const { data } = await api.delete(API.POSTS.DELETE_FOR_ME(postId));
+    return unwrapApiResponse(data);
+  },
+
+  async deleteForEveryone(postId) {
+    const { data } = await api.delete(API.POSTS.DELETE_FOR_EVERYONE(postId));
+    return unwrapApiResponse(data);
+  },
 };

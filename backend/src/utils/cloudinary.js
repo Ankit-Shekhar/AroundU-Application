@@ -35,31 +35,77 @@ const uploadOnCloudinary = async (localFilePath) => {
         return null;
     }
 }
-// Utility to delete a file from Cloudinary by its URL
-const deleteFromCloudinary = async (oldfileLocalPath_url) => {
+
+function publicIdFromCloudinaryUrl(fileUrl) {
+    if (!fileUrl || typeof fileUrl !== "string") return null;
     try {
-        if (!oldfileLocalPath_url) return null;
-
-        // Extract the public ID from the URL
-        // Example: https://res.cloudinary.com/<cloud_name>/image/upload/v1234567890/folder/filename.jpg
-        // We need: folder/filename (without extension)
-
+        // Typical:
+        // https://res.cloudinary.com/<cloud>/image/upload/v123/folder/name.jpg
         const urlParts = fileUrl.split("/");
-        // Remove version part (e.g., v1234567890)
-        const versionIndex = urlParts.findIndex(part => /^v\d+$/.test(part));
-        const publicIdParts = urlParts.slice(versionIndex + 1);
-        let publicId = publicIdParts.join("/");
+        const uploadIndex = urlParts.findIndex((p) => p === "upload");
+        if (uploadIndex < 0) return null;
 
-
-        // Remove file extension
+        let afterUpload = urlParts.slice(uploadIndex + 1);
+        // drop transformations if present (anything before version segment)
+        const versionIndex = afterUpload.findIndex((p) => /^v\d+$/.test(p));
+        if (versionIndex >= 0) {
+            afterUpload = afterUpload.slice(versionIndex + 1);
+        }
+        if (!afterUpload.length) return null;
+        let publicId = afterUpload.join("/");
         publicId = publicId.replace(/\.[^/.]+$/, "");
-        // Call Cloudinary destroy
-        const result = await cloudinary.uploader.destroy(publicId, { resource_type: "auto" });
-        return result;
-    } catch (error) {
-        console.error("Errorin deleting file from Cloudinary:", error);
+        return publicId || null;
+    } catch {
         return null;
     }
 }
 
-export { uploadOnCloudinary, deleteFromCloudinary }
+// Delete by explicit publicId (best path)
+const deleteFromCloudinaryByPublicId = async (publicId, resourceType = "image") => {
+    try {
+        if (!publicId) return null;
+        const resolvedType = resourceType === "video" ? "video" : "image";
+        return await cloudinary.uploader.destroy(publicId, { resource_type: resolvedType });
+    } catch (error) {
+        console.error("Error deleting from Cloudinary by public id:", error);
+        return null;
+    }
+};
+
+// Fallback: delete by URL when publicId wasn't stored (legacy records)
+const deleteFromCloudinaryByUrl = async (fileUrl, resourceTypeHint = "auto") => {
+    try {
+        const publicId = publicIdFromCloudinaryUrl(fileUrl);
+        if (!publicId) return null;
+
+        // Cloudinary destroy does NOT accept resource_type: 'auto' reliably.
+        // Try hint first, then the other type.
+        if (resourceTypeHint === "video") {
+            const r1 = await deleteFromCloudinaryByPublicId(publicId, "video");
+            if (r1?.result && r1.result !== "not found") return r1;
+            return await deleteFromCloudinaryByPublicId(publicId, "image");
+        }
+
+        if (resourceTypeHint === "image") {
+            const r1 = await deleteFromCloudinaryByPublicId(publicId, "image");
+            if (r1?.result && r1.result !== "not found") return r1;
+            return await deleteFromCloudinaryByPublicId(publicId, "video");
+        }
+
+        const rImg = await deleteFromCloudinaryByPublicId(publicId, "image");
+        if (rImg?.result && rImg.result !== "not found") return rImg;
+        return await deleteFromCloudinaryByPublicId(publicId, "video");
+    } catch (error) {
+        console.error("Error deleting from Cloudinary by url:", error);
+        return null;
+    }
+};
+
+export {
+    uploadOnCloudinary,
+    // Backward-compatible alias used by existing controllers
+    deleteFromCloudinaryByUrl as deleteFromCloudinary,
+    deleteFromCloudinaryByPublicId,
+    deleteFromCloudinaryByUrl,
+    publicIdFromCloudinaryUrl,
+}
