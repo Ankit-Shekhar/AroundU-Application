@@ -1,15 +1,37 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
+import compression from "compression";
+
+import { getAllowedOrigins, isOriginAllowed } from "./utils/origins.js";
+import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
 
 
 const app = express();
 
+app.disable("x-powered-by");
+
+// Render (and most PaaS) runs behind a proxy/load balancer.
+// Needed for correct IP/secure handling.
+if (process.env.NODE_ENV === "production") {
+    app.set("trust proxy", 1);
+}
+
 // app.use -> .use is used to deal with Middlewares and Configurations.
+const allowedOrigins = getAllowedOrigins();
 app.use(cors({
-    origin: process.env.CORS_ORIGIN || "http://localhost:8000",
+    origin: (origin, callback) => {
+        if (isOriginAllowed(origin, allowedOrigins)) return callback(null, true);
+        return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true
 }));
+
+app.use(helmet());
+app.use(compression());
+
+app.get("/health", (req, res) => res.status(200).json({ status: "ok" }));
 
 //configuring the limit of Json that can be accepted. This data comes from user filled forms. Form data comes as json
 app.use(express.json({
@@ -51,4 +73,7 @@ app.use("/api/v1/groupMember", groupMemberRouter)
 app.use("/api/v1/group", groupRouter)
 app.use("/api/v1/comment", commentRouter)
 app.use("/api/v1/communities", communitiesRouter)
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 export { app }

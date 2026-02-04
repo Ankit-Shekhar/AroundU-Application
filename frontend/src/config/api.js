@@ -2,9 +2,19 @@
 import axios from "axios";
 import { API } from "../constants/apiEndpoints";
 
-const baseURL =
-  import.meta.env.VITE_API_BASE_URL ||
-  "https://aroundu-backend-93ay.onrender.com/api/v1";
+const rawBaseURL = typeof import.meta.env.VITE_API_BASE_URL === "string" ? import.meta.env.VITE_API_BASE_URL.trim() : "";
+const baseURL = rawBaseURL || (import.meta.env.DEV ? "http://localhost:8000/api/v1" : "");
+
+const withCredentials = String(import.meta.env.VITE_API_WITH_CREDENTIALS || "")
+  .trim()
+  .toLowerCase() === "true";
+
+if (!baseURL) {
+  // In production we expect Vercel env var to be configured.
+  // Keep this as a runtime hint instead of crashing the whole app.
+  // eslint-disable-next-line no-console
+  console.error("Missing VITE_API_BASE_URL. Set it in Vercel project settings.");
+}
 
 export const AUTH_STORAGE_KEYS = {
   accessToken: "aroundu_access_token",
@@ -13,9 +23,8 @@ export const AUTH_STORAGE_KEYS = {
 
 export const api = axios.create({
   baseURL,
-  // This app uses Authorization: Bearer <token>.
-  // Keep cookies disabled to avoid CORS credential pitfalls during local dev.
-  withCredentials: false,
+  // Toggle this if you want to rely on httpOnly cookies (cross-site).
+  withCredentials,
 });
 
 export function setAuthToken(token) {
@@ -73,15 +82,18 @@ api.interceptors.response.use(
     }
 
     const refreshToken = getStoredRefreshToken();
-    if (!refreshToken) {
-      throw error;
-    }
+    // If cookie auth is enabled, allow refresh via cookie even without localStorage.
+    if (!refreshToken && !withCredentials) throw error;
 
     originalRequest._retry = true;
 
     try {
       // Use a raw axios call to avoid interceptor recursion.
-      const refreshResp = await axios.post(`${baseURL}${API.USERS.REFRESH}`, { refreshToken });
+      const refreshResp = await axios.post(
+        `${baseURL}${API.USERS.REFRESH}`,
+        refreshToken ? { refreshToken } : undefined,
+        { withCredentials }
+      );
       const payload = refreshResp?.data?.data ?? refreshResp?.data;
 
       const newAccessToken = payload?.accessToken;

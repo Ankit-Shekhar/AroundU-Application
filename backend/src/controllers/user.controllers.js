@@ -7,6 +7,19 @@ import { User } from "../models/user.model.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
+const isProd = process.env.NODE_ENV === "production";
+
+function getAuthCookieOptions() {
+  // Cross-site cookies (Vercel -> Render) require: sameSite=None + secure=true
+  // Keep dev workable over plain HTTP.
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
+    path: "/",
+  };
+}
+
 // writing "generateAccessAndRefreshTokens" function to generate them and use below.
 // we dont use "asyncHandler" here because this function is not a controller function, its just a utility function to generate tokens that is going to be used in other controllers.
 const generateAccessAndRefreshTokens = async (userId) => {
@@ -139,12 +152,7 @@ const loginUser = asyncHandler(async (req, res) => {
 
   const sanitizedUser = await User.findById(user._id).select("-password -refreshToken");
 
-  // Cookie options (consistent policy)
-  const cookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-  };
+  const cookieOptions = getAuthCookieOptions();
 
   // Send token(s) + user info
   const payload = refreshToken
@@ -168,8 +176,8 @@ const logoutUser = asyncHandler(async (req, res) => {
 
   // why can i access "req.user" here because before comming to this functin we are running a "verifyJWT" middleware which is saving all the details of the user using "User" from mongoose to "req.user"
 
-  User.findByIdAndUpdate(
-    await req.user._id,
+  await User.findByIdAndUpdate(
+    req.user._id,
     {
       $set: {
         // deleting refreshToken from Db
@@ -182,10 +190,7 @@ const logoutUser = asyncHandler(async (req, res) => {
     }
   )
 
-  const options = {
-    httpOnly: true,
-    secure: true
-  }
+  const options = getAuthCookieOptions();
 
   return res
     .status(200)
@@ -335,14 +340,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
         sameSite: 'lax'
     }
     */
-    const cookieOptions = {
-      httpOnly: true,
-      // FIX: Align refresh cookie security with login cookie. If `secure`
-      // is always true locally, Postman on HTTP won't send cookies and
-      // token rotation appears brokenR
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax'
-    }
+    const cookieOptions = getAuthCookieOptions();
 
     return res
       .status(200)

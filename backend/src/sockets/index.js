@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import { registerGroupHandlers } from "./group.socket.js";
 import { registerPostHandlers as registerFeedHandlers } from "./feed.socket.js";
 import { registerCommunityHandlers } from "./community.socket.js";
+import { getAllowedOrigins } from "../utils/origins.js";
 
 let ioInstance = null;
 
@@ -48,9 +49,10 @@ function authMiddleware(socket, next) {
 }
 
 export function initSocket(server) {
+	const allowedOrigins = getAllowedOrigins();
 	const io = new Server(server, {
 		cors: {
-			origin: process.env.CORS_ORIGIN || "http://localhost:8000",
+			origin: allowedOrigins.includes("*") ? true : allowedOrigins,
 			credentials: true,
 		},
 	});
