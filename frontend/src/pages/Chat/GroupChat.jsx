@@ -178,6 +178,7 @@ export default function GroupChat() {
                 <MessageBubble
                   message={m}
                   currentUserId={currentUserId}
+                  currentUserRole={user?.role}
                   onRemove={removeMessageById}
                   onUpdate={updateMessageInState}
                 />

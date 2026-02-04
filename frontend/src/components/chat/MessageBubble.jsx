@@ -2,13 +2,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { messageService } from "../../services/message.service";
 
-export default function MessageBubble({ message, currentUserId, onRemove, onUpdate }) {
+export default function MessageBubble({ message, currentUserId, currentUserRole, onRemove, onUpdate }) {
 	const [busy, setBusy] = useState(false);
 	const [menu, setMenu] = useState({ open: false, x: 0, y: 0 });
 	const [showHint, setShowHint] = useState(false);
 	const hintTimerRef = useRef(null);
 	const menuRef = useRef(null);
 	const HINT_KEY = "aroundu:rightClickHintShown";
+	const isSuperAdmin = useMemo(() => {
+		return String(currentUserRole || "") === "superAdmin";
+	}, [currentUserRole]);
 	const sender = useMemo(() => {
 		const senderObj = message?.senderId && typeof message.senderId === "object" ? message.senderId : null;
 		const senderId = senderObj?._id || senderObj?.id || message?.senderId || message?.sender || null;
@@ -24,18 +27,21 @@ export default function MessageBubble({ message, currentUserId, onRemove, onUpda
 		return String(sender.senderId) === String(currentUserId);
 	}, [currentUserId, sender.senderId]);
 
+	const canOpenMenu = isMe || isSuperAdmin;
+
 	const mediaType = String(message?.mediaType || "").toLowerCase();
 	const hasMedia = typeof message?.mediaUrl === "string" && message.mediaUrl.length > 0;
 	const hasText = typeof message?.text === "string" && message.text.trim().length > 0;
 	const isDeletedForEveryone = Boolean(message?.isDeletedForEveryone);
 
 	const canDeleteForEveryone = useMemo(() => {
-		if (!isMe) return false;
 		if (isDeletedForEveryone) return false;
+		if (isSuperAdmin) return true;
+		if (!isMe) return false;
 		const createdAt = message?.createdAt ? new Date(message.createdAt).getTime() : 0;
 		if (!createdAt) return false;
 		return Date.now() - createdAt <= 24 * 60 * 60 * 1000;
-	}, [isMe, isDeletedForEveryone, message?.createdAt]);
+	}, [isMe, isSuperAdmin, isDeletedForEveryone, message?.createdAt]);
 
 	async function handleDeleteForMe() {
 		if (!isMe) return;
@@ -55,7 +61,11 @@ export default function MessageBubble({ message, currentUserId, onRemove, onUpda
 	async function handleDeleteForEveryone() {
 		if (!canDeleteForEveryone) return;
 		if (busy) return;
-		const ok = window.confirm("Delete this message for everyone? (within 24 hours)");
+		const ok = window.confirm(
+			isSuperAdmin
+				? "Delete this message for everyone? (super admin)"
+				: "Delete this message for everyone? (within 24 hours)"
+		);
 		if (!ok) return;
 		setBusy(true);
 		try {
@@ -68,14 +78,14 @@ export default function MessageBubble({ message, currentUserId, onRemove, onUpda
 	}
 
 	function onRightClick(e) {
-		if (!isMe) return;
+		if (!canOpenMenu) return;
 		e.preventDefault();
 		if (busy) return;
 		setMenu({ open: true, x: e.clientX, y: e.clientY });
 	}
 
 	function onHoverStart() {
-		if (!isMe) return;
+		if (!canOpenMenu) return;
 		if (menu.open) return;
 		try {
 			if (window.sessionStorage?.getItem(HINT_KEY) === "1") return;
@@ -155,7 +165,7 @@ export default function MessageBubble({ message, currentUserId, onRemove, onUpda
 					onMouseEnter={onHoverStart}
 					onMouseLeave={onHoverEnd}
 				>
-					{isMe && showHint && !menu.open ? (
+					{canOpenMenu && showHint && !menu.open ? (
 						<div className="pointer-events-none absolute -top-5 right-1 text-[10px] text-slate-500">
 							Right-click for options
 						</div>
@@ -206,7 +216,7 @@ export default function MessageBubble({ message, currentUserId, onRemove, onUpda
 						)}
 					</div>
 
-					{isMe && menu.open ? (
+					{canOpenMenu && menu.open ? (
 						<div
 							role="menu"
 							ref={menuRef}
@@ -214,14 +224,16 @@ export default function MessageBubble({ message, currentUserId, onRemove, onUpda
 							style={{ left: menu.x, top: menu.y }}
 							onContextMenu={(e) => e.preventDefault()}
 						>
-							<button
-								type="button"
-								onClick={handleDeleteForMe}
-								disabled={busy}
-								className="w-full text-left px-3 py-2 text-sm rounded-lg hover:bg-slate-50 disabled:opacity-60"
-							>
-								Delete for me
-							</button>
+							{isMe ? (
+								<button
+									type="button"
+									onClick={handleDeleteForMe}
+									disabled={busy}
+									className="w-full text-left px-3 py-2 text-sm rounded-lg hover:bg-slate-50 disabled:opacity-60"
+								>
+									Delete for me
+								</button>
+							) : null}
 							<button
 								type="button"
 								onClick={handleDeleteForEveryone}

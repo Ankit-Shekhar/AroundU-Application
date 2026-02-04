@@ -252,6 +252,7 @@ export default function CommunityChat() {
                 <MessageBubble
                   message={m}
                   currentUserId={currentUserId}
+                  currentUserRole={user?.role}
                   onRemove={removeMessageById}
                   onUpdate={updateMessageInState}
                 />
