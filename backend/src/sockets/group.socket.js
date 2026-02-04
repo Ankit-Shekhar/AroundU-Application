@@ -14,9 +14,12 @@ export function registerGroupHandlers(io, socket) {
 			const group = await Group.findById(groupId).select("_id");
 			if (!group) throw new Error("Group not found");
 
-			// Verify membership (no writes)
-			const isMember = await GroupMember.exists({ userId: socket.user?._id, groupId });
-			if (!isMember) throw new Error("Not a member of this group");
+			// Verify membership (no writes) — superAdmin can join any room
+			const isSuperAdmin = socket.user?.role === "superAdmin";
+			if (!isSuperAdmin) {
+				const isMember = await GroupMember.exists({ userId: socket.user?._id, groupId });
+				if (!isMember) throw new Error("Not a member of this group");
+			}
 
 			const roomId = String(groupId);
 			socket.join(roomId);
@@ -54,9 +57,12 @@ export function registerGroupHandlers(io, socket) {
 				throw new Error("invalid mediaType");
 			}
 
-			// Verify membership before persisting
-			const isMember = await GroupMember.exists({ userId: socket.user?._id, groupId });
-			if (!isMember) throw new Error("Not a member of this group");
+			// Verify membership before persisting — superAdmin can send too
+			const isSuperAdmin = socket.user?.role === "superAdmin";
+			if (!isSuperAdmin) {
+				const isMember = await GroupMember.exists({ userId: socket.user?._id, groupId });
+				if (!isMember) throw new Error("Not a member of this group");
+			}
 
 			// Persist message (reuse model; no extra business logic here)
 			const message = await Message.create({

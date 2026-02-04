@@ -11,6 +11,12 @@ const userSchema = new Schema(
             index: true
         },
 
+        role: {
+            type: String,
+            enum: ["user", "superAdmin"],
+            default: "user",
+        },
+
         email: {
             type: String,
             required: true,
@@ -88,7 +94,8 @@ userSchema.methods.generateAccessToken = function () {
             //this is the data part: "generateAccessToken" funtion will access it from the database
             _id: this._id,
             email: this.email,
-            name: this.name
+            name: this.name,
+            role: this.role,
         },
         process.env.ACCESS_TOKEN_SECRET, // its a private key: its a part of JWT.sign syntax
         {

@@ -4,6 +4,7 @@ import { registerGroupHandlers } from "./group.socket.js";
 import { registerPostHandlers as registerFeedHandlers } from "./feed.socket.js";
 import { registerCommunityHandlers } from "./community.socket.js";
 import { getAllowedOrigins } from "../utils/origins.js";
+import { User } from "../models/user.model.js";
 
 let ioInstance = null;
 
@@ -27,7 +28,7 @@ Events expected from client:
 - sendCommunityMessage
 */
 
-function authMiddleware(socket, next) {
+async function authMiddleware(socket, next) {
 	try {
 		// Extract token from standard places
 		const token =
@@ -41,7 +42,8 @@ function authMiddleware(socket, next) {
 
 		// Verify and attach minimal user context
 		const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-		socket.user = { _id: decoded?._id };
+		const user = await User.findById(decoded?._id).select("role");
+		socket.user = { _id: decoded?._id, role: user?.role || decoded?.role || "user" };
 		next();
 	} catch (err) {
 		next(new Error("Unauthorized: invalid token"));

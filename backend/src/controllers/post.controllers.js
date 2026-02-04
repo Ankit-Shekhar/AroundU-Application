@@ -8,6 +8,10 @@ import mongoose from "mongoose";
 import { uploadOnCloudinary, deleteFromCloudinaryByPublicId, deleteFromCloudinaryByUrl } from "../utils/cloudinary.js";
 import { getIO } from "../sockets/index.js";
 
+function isSuperAdminRequest(req) {
+  return req.user?.role === "superAdmin";
+}
+
 // 1️⃣ createPost
 const createPost = asyncHandler(async (req, res) => {
   const { groupId, communityId, caption } = req.body || {};
@@ -27,16 +31,20 @@ const createPost = asyncHandler(async (req, res) => {
   }
 
   if (hasGroup) {
-    const membership = await GroupMember.findOne({ userId, groupId });
-    if (!membership) {
-      throw new ApiError(403, "You are not a member of this group");
+    if (!isSuperAdminRequest(req)) {
+      const membership = await GroupMember.findOne({ userId, groupId });
+      if (!membership) {
+        throw new ApiError(403, "You are not a member of this group");
+      }
     }
   }
 
   if (hasCommunity) {
-    const membership = await CommunityMember.findOne({ userId, communityId });
-    if (!membership) {
-      throw new ApiError(403, "You are not a member of this community");
+    if (!isSuperAdminRequest(req)) {
+      const membership = await CommunityMember.findOne({ userId, communityId });
+      if (!membership) {
+        throw new ApiError(403, "You are not a member of this community");
+      }
     }
   }
 
@@ -246,18 +254,20 @@ const deletePostForMe = asyncHandler(async (req, res) => {
   const post = await Post.findById(postId);
   if (!post) throw new ApiError(404, "Post not found");
 
-  if (String(post.userId) !== String(userId)) {
+  if (!isSuperAdminRequest(req) && String(post.userId) !== String(userId)) {
     throw new ApiError(403, "Only the sender can delete this post");
   }
 
   // Verify membership
-  if (post.groupId) {
-    const membership = await GroupMember.findOne({ userId, groupId: post.groupId });
-    if (!membership) throw new ApiError(403, "You are not a member of this group");
-  }
-  if (post.communityId) {
-    const membership = await CommunityMember.findOne({ userId, communityId: post.communityId });
-    if (!membership) throw new ApiError(403, "You are not a member of this community");
+  if (!isSuperAdminRequest(req)) {
+    if (post.groupId) {
+      const membership = await GroupMember.findOne({ userId, groupId: post.groupId });
+      if (!membership) throw new ApiError(403, "You are not a member of this group");
+    }
+    if (post.communityId) {
+      const membership = await CommunityMember.findOne({ userId, communityId: post.communityId });
+      if (!membership) throw new ApiError(403, "You are not a member of this community");
+    }
   }
 
   const updated = await Post.findByIdAndUpdate(
@@ -279,18 +289,20 @@ const deletePostForEveryone = asyncHandler(async (req, res) => {
   const post = await Post.findById(postId);
   if (!post) throw new ApiError(404, "Post not found");
 
-  if (String(post.userId) !== String(userId)) {
+  if (!isSuperAdminRequest(req) && String(post.userId) !== String(userId)) {
     throw new ApiError(403, "Only the sender can delete this post");
   }
 
   // Verify membership
-  if (post.groupId) {
-    const membership = await GroupMember.findOne({ userId, groupId: post.groupId });
-    if (!membership) throw new ApiError(403, "You are not a member of this group");
-  }
-  if (post.communityId) {
-    const membership = await CommunityMember.findOne({ userId, communityId: post.communityId });
-    if (!membership) throw new ApiError(403, "You are not a member of this community");
+  if (!isSuperAdminRequest(req)) {
+    if (post.groupId) {
+      const membership = await GroupMember.findOne({ userId, groupId: post.groupId });
+      if (!membership) throw new ApiError(403, "You are not a member of this group");
+    }
+    if (post.communityId) {
+      const membership = await CommunityMember.findOne({ userId, communityId: post.communityId });
+      if (!membership) throw new ApiError(403, "You are not a member of this community");
+    }
   }
 
   // NOTE: For feeds, sender can delete for everyone anytime (no 24h window).

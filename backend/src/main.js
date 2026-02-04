@@ -6,6 +6,7 @@ import http from "http";
 import connectDb from "./db/index.js";
 import { app } from "./app.js";
 import { initSocket } from "./sockets/index.js";
+import { ensureSuperAdminUser } from "./utils/superAdmin.js";
 
 dotenv.config({
     path: './.env'
@@ -13,7 +14,14 @@ dotenv.config({
 
 connectDb()
     //application is starting to listen using the Database
-    .then(() => {
+    .then(async () => {
+        // Create/repair super-admin user (if configured)
+        try {
+            await ensureSuperAdminUser();
+        } catch (err) {
+            console.warn(`[superAdmin] ensure failed: ${err?.message || err}`);
+        }
+
         const server = http.createServer(app);
         initSocket(server);
         const port = process.env.PORT || 8000;

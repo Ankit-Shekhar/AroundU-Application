@@ -6,6 +6,7 @@ import { uploadOnCloudinary, deleteFromCloudinary } from "../utils/cloudinary.js
 import { User } from "../models/user.model.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { getSuperAdminConfig } from "../utils/superAdmin.js";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -45,12 +46,18 @@ const generateAccessAndRefreshTokens = async (userId) => {
 const registerUser = asyncHandler(async (req, res) => {
   const { name, email, password, interests, latitude, longitude, location: locationBody } = req.body || {};
 
+  const { email: superAdminEmail } = getSuperAdminConfig();
+
   // Validate required fields
   const nameValid = typeof name === "string" && name.trim().length > 0;
   const emailValid = typeof email === "string" && email.trim().length > 0;
   const passwordValid = typeof password === "string" && password.trim().length > 0;
   if (!nameValid || !emailValid || !passwordValid) {
     throw new ApiError(400, "Name, email, and password are required");
+  }
+
+  if (superAdminEmail && email.trim().toLowerCase() === superAdminEmail) {
+    throw new ApiError(403, "This email is reserved");
   }
 
   // Check email uniqueness
@@ -226,6 +233,17 @@ const updateAccountDetails = asyncHandler(async (req, res) => {
 
   const resolvedEmail = typeof email === "string" ? email.trim().toLowerCase() : ""
 
+  const { email: superAdminEmail } = getSuperAdminConfig();
+
+  if (superAdminEmail && resolvedEmail === superAdminEmail && req.user?.role !== "superAdmin") {
+    throw new ApiError(403, "This email is reserved");
+  }
+
+  // Keep super-admin identity fixed if configured
+  if (req.user?.role === "superAdmin" && superAdminEmail && resolvedEmail !== superAdminEmail) {
+    throw new ApiError(403, "Super admin email cannot be changed");
+  }
+
   if (!resolvedName || !resolvedEmail) {
     throw new ApiError(400, "All fields are required")
   }
@@ -361,6 +379,10 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
 // before running this function we will inject the "verifyJWT" middleware in the route section, so from their we will get the access of all the details of the user.
 // this functionality will be used through settings page of user account, where user will provide old password and new password to change his password.
 const changeCurrentPassword = asyncHandler(async (req, res) => {
+  if (req.user?.role === "superAdmin") {
+    throw new ApiError(403, "Super admin password cannot be changed via API");
+  }
+
   // accessing old and new password from req.body
   const { oldPassword, newPassword } = req.body
 
@@ -393,6 +415,11 @@ const forgotPassword = asyncHandler(async (req, res) => {
   const resolvedEmail = typeof email === "string" ? email.trim().toLowerCase() : ""
   if (!resolvedEmail) {
     throw new ApiError(400, "Email is required")
+  }
+
+  const { email: superAdminEmail } = getSuperAdminConfig();
+  if (superAdminEmail && resolvedEmail === superAdminEmail) {
+    throw new ApiError(403, "Super admin password cannot be reset via this endpoint");
   }
 
   // Find user by email (simple flow)

@@ -9,6 +9,10 @@ import { uploadOnCloudinary, deleteFromCloudinaryByPublicId, deleteFromCloudinar
 
 const DELETE_FOR_EVERYONE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
+function isSuperAdminRequest(req) {
+	return req.user?.role === "superAdmin";
+}
+
 // 1️⃣ getGroupMessages
 const getGroupMessages = asyncHandler(async (req, res) => {
 	const { groupId } = req.params || {};
@@ -23,9 +27,11 @@ const getGroupMessages = asyncHandler(async (req, res) => {
 	}
 
 	// Verify membership
-	const membership = await GroupMember.findOne({ userId, groupId });
-	if (!membership) {
-		throw new ApiError(403, "You are not a member of this group");
+	if (!isSuperAdminRequest(req)) {
+		const membership = await GroupMember.findOne({ userId, groupId });
+		if (!membership) {
+			throw new ApiError(403, "You are not a member of this group");
+		}
 	}
 
 	// Fetch messages sorted ascending by time
@@ -52,9 +58,11 @@ const getCommunityMessages = asyncHandler(async (req, res) => {
 		throw new ApiError(400, "communityId is required");
 	}
 
-	const membership = await CommunityMember.findOne({ userId, communityId });
-	if (!membership) {
-		throw new ApiError(403, "You are not a member of this community");
+	if (!isSuperAdminRequest(req)) {
+		const membership = await CommunityMember.findOne({ userId, communityId });
+		if (!membership) {
+			throw new ApiError(403, "You are not a member of this community");
+		}
 	}
 
 	const messages = await Message.find({ communityId, deletedFor: { $ne: userId } })
@@ -91,9 +99,11 @@ const createMessage = asyncHandler(async (req, res) => {
 	}
 
 	// Verify membership
-	const membership = await GroupMember.findOne({ userId, groupId });
-	if (!membership) {
-		throw new ApiError(403, "You are not a member of this group");
+	if (!isSuperAdminRequest(req)) {
+		const membership = await GroupMember.findOne({ userId, groupId });
+		if (!membership) {
+			throw new ApiError(403, "You are not a member of this group");
+		}
 	}
 
 	let mediaUrl;
@@ -158,9 +168,11 @@ const createCommunityMessage = asyncHandler(async (req, res) => {
 		throw new ApiError(400, "Message text or media is required");
 	}
 
-	const membership = await CommunityMember.findOne({ userId, communityId });
-	if (!membership) {
-		throw new ApiError(403, "You are not a member of this community");
+	if (!isSuperAdminRequest(req)) {
+		const membership = await CommunityMember.findOne({ userId, communityId });
+		if (!membership) {
+			throw new ApiError(403, "You are not a member of this community");
+		}
 	}
 
 	let mediaUrl;
@@ -211,18 +223,20 @@ const deleteMessageForMe = asyncHandler(async (req, res) => {
 	if (!message) throw new ApiError(404, "Message not found");
 
 	// Sender-only rule
-	if (String(message.senderId) !== String(userId)) {
+	if (!isSuperAdminRequest(req) && String(message.senderId) !== String(userId)) {
 		throw new ApiError(403, "Only the sender can delete this message");
 	}
 
 	// Verify membership (defense-in-depth)
-	if (message.groupId) {
-		const membership = await GroupMember.findOne({ userId, groupId: message.groupId });
-		if (!membership) throw new ApiError(403, "You are not a member of this group");
-	}
-	if (message.communityId) {
-		const membership = await CommunityMember.findOne({ userId, communityId: message.communityId });
-		if (!membership) throw new ApiError(403, "You are not a member of this community");
+	if (!isSuperAdminRequest(req)) {
+		if (message.groupId) {
+			const membership = await GroupMember.findOne({ userId, groupId: message.groupId });
+			if (!membership) throw new ApiError(403, "You are not a member of this group");
+		}
+		if (message.communityId) {
+			const membership = await CommunityMember.findOne({ userId, communityId: message.communityId });
+			if (!membership) throw new ApiError(403, "You are not a member of this community");
+		}
 	}
 
 	const updated = await Message.findByIdAndUpdate(
@@ -245,24 +259,28 @@ const deleteMessageForEveryone = asyncHandler(async (req, res) => {
 	if (!message) throw new ApiError(404, "Message not found");
 
 	// Sender-only rule
-	if (String(message.senderId) !== String(userId)) {
+	if (!isSuperAdminRequest(req) && String(message.senderId) !== String(userId)) {
 		throw new ApiError(403, "Only the sender can delete this message");
 	}
 
 	// Verify membership
-	if (message.groupId) {
-		const membership = await GroupMember.findOne({ userId, groupId: message.groupId });
-		if (!membership) throw new ApiError(403, "You are not a member of this group");
-	}
-	if (message.communityId) {
-		const membership = await CommunityMember.findOne({ userId, communityId: message.communityId });
-		if (!membership) throw new ApiError(403, "You are not a member of this community");
+	if (!isSuperAdminRequest(req)) {
+		if (message.groupId) {
+			const membership = await GroupMember.findOne({ userId, groupId: message.groupId });
+			if (!membership) throw new ApiError(403, "You are not a member of this group");
+		}
+		if (message.communityId) {
+			const membership = await CommunityMember.findOne({ userId, communityId: message.communityId });
+			if (!membership) throw new ApiError(403, "You are not a member of this community");
+		}
 	}
 
 	// 24h window
-	const createdAt = message.createdAt ? new Date(message.createdAt).getTime() : 0;
-	if (!createdAt || Date.now() - createdAt > DELETE_FOR_EVERYONE_WINDOW_MS) {
-		throw new ApiError(403, "Delete for everyone is only allowed within 24 hours");
+	if (!isSuperAdminRequest(req)) {
+		const createdAt = message.createdAt ? new Date(message.createdAt).getTime() : 0;
+		if (!createdAt || Date.now() - createdAt > DELETE_FOR_EVERYONE_WINDOW_MS) {
+			throw new ApiError(403, "Delete for everyone is only allowed within 24 hours");
+		}
 	}
 
 	// Delete media from Cloudinary (best-effort)

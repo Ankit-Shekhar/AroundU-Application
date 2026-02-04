@@ -13,8 +13,12 @@ export function registerCommunityHandlers(io, socket) {
 			const community = await Community.findById(communityId).select("_id");
 			if (!community) throw new Error("Community not found");
 
-			const isMember = await CommunityMember.exists({ userId: socket.user?._id, communityId });
-			if (!isMember) throw new Error("Not a member of this community");
+			// superAdmin can join any room
+			const isSuperAdmin = socket.user?.role === "superAdmin";
+			if (!isSuperAdmin) {
+				const isMember = await CommunityMember.exists({ userId: socket.user?._id, communityId });
+				if (!isMember) throw new Error("Not a member of this community");
+			}
 
 			const roomId = String(communityId);
 			socket.join(roomId);
@@ -51,8 +55,11 @@ export function registerCommunityHandlers(io, socket) {
 				throw new Error("invalid mediaType");
 			}
 
-			const isMember = await CommunityMember.exists({ userId: socket.user?._id, communityId });
-			if (!isMember) throw new Error("Not a member of this community");
+			const isSuperAdmin = socket.user?.role === "superAdmin";
+			if (!isSuperAdmin) {
+				const isMember = await CommunityMember.exists({ userId: socket.user?._id, communityId });
+				if (!isMember) throw new Error("Not a member of this community");
+			}
 
 			const message = await Message.create({
 				communityId,
