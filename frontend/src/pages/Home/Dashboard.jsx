@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useLocation } from "../../hooks/useLocation";
 import { groupService } from "../../services/group.service";
+import { communityService } from "../../services/community.service";
 import MapView from "../../components/map/MapView";
 import meetingImage from "../../assets/meeting.jpg";
 
@@ -25,14 +26,41 @@ export default function Dashboard() {
   const { locationStatus, requestAndSendLocationOnce } = useLocation();
   const nav = useNavigate();
 
-  const [stats] = useState({
-    groupsJoined: 3,
-    upcomingMeetups: 1,
-    messagesToday: 5,
+  const [stats, setStats] = useState({
+    groupsJoined: 0,
+    communitiesJoined: 0,
   });
+  const [loadingStats, setLoadingStats] = useState(true);
 
   const [suggestedGroups, setSuggestedGroups] = useState([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadStats() {
+      setLoadingStats(true);
+      try {
+        const [groupsRes, communities] = await Promise.all([
+          groupService.getMyGroups().catch(() => ({ groups: [] })),
+          communityService.getMyCommunities().catch(() => []),
+        ]);
+
+        if (cancelled) return;
+        setStats({
+          groupsJoined: Array.isArray(groupsRes?.groups) ? groupsRes.groups.length : 0,
+          communitiesJoined: Array.isArray(communities) ? communities.length : 0,
+        });
+      } finally {
+        if (!cancelled) setLoadingStats(false);
+      }
+    }
+
+    loadStats();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?._id, user?.id]);
 
   useEffect(() => {
     async function load() {
@@ -113,20 +141,22 @@ export default function Dashboard() {
         {/* LEFT */}
         <div className="space-y-8">
           {/* STATS */}
-          <div className="grid gap-6 sm:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2">
             {[
-              ["Groups joined", stats.groupsJoined, "Communities you’re part of"],
-              ["Upcoming meetups", stats.upcomingMeetups, "Events in the next few days"],
-              ["Messages today", stats.messagesToday, "Across your group chats"],
-            ].map(([title, value, desc]) => (
-              <div
+              ["Groups joined", stats.groupsJoined, "Groups you’re part of", "/groups#my-groups"],
+              ["Communities joined", stats.communitiesJoined, "Communities you’ve joined", "/groups#communities"],
+            ].map(([title, value, desc, to]) => (
+              <Link
                 key={title}
-                className="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm"
+                to={to}
+                className="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
-                <p className="mt-3 text-3xl font-bold text-slate-900">{value}</p>
+                <p className="mt-3 text-3xl font-bold text-slate-900">
+                  {loadingStats ? "…" : value}
+                </p>
                 <p className="mt-1 text-sm text-slate-600">{desc}</p>
-              </div>
+              </Link>
             ))}
           </div>
 
