@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { BrowserRouter, Link } from "react-router-dom";
+import React, { useMemo, useState } from "react";
+import { BrowserRouter, Link, useLocation } from "react-router-dom";
 import AppRoutes from "./routes/AppRoutes";
 
 import AuthProvider from "./contexts/AuthContext";
@@ -62,6 +62,34 @@ function CloseIcon({ className = "h-6 w-6" }) {
 function AppHeader() {
   const { isAuthed, user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
+
+  const activeKey = useMemo(() => {
+    const pathname = location?.pathname || "/";
+    if (pathname === "/") return "home";
+    if (pathname.startsWith("/dashboard")) return "dashboard";
+    if (pathname === "/groups/create") return "create";
+    if (pathname.startsWith("/groups")) return "groups";
+    return null;
+  }, [location?.pathname]);
+
+  const navItemClass = (key) => {
+    const isActive = activeKey === key;
+    return [
+      "text-lg font-medium transition",
+      isActive
+        ? "text-blue-700 dark:text-blue-300 bg-blue-50/80 dark:bg-blue-950/30 px-3 py-2 rounded-full shadow-sm ring-2 ring-blue-200/70 dark:ring-blue-900/40"
+        : "hover:text-blue-600 dark:hover:text-blue-300",
+    ].join(" ");
+  };
+
+  const mobileNavItemClass = (key) => {
+    const isActive = activeKey === key;
+    return [
+      "block rounded-lg px-4 py-3 text-lg font-semibold transition",
+      isActive ? "bg-blue-50 text-blue-700 ring-2 ring-blue-200" : "hover:bg-slate-100",
+    ].join(" ");
+  };
 
   async function handleLogout() {
     await logout();
@@ -81,10 +109,10 @@ function AppHeader() {
         <nav className="hidden md:flex items-center gap-6 text-base font-semibold text-slate-700 dark:text-slate-200">
           {isAuthed && (
             <>
-              <Link className="hover:text-blue-600 text-lg font-medium" to="/">Home</Link>
-              <Link className="hover:text-blue-600 text-lg font-medium" to="/dashboard">Dashboard</Link>
-              <Link className="hover:text-blue-600 text-lg font-medium" to="/groups">Groups</Link>
-              <Link className="hover:text-blue-600 text-lg font-medium" to="/groups/create">Create group</Link>
+              <Link className={navItemClass("home")} to="/">Home</Link>
+              <Link className={navItemClass("dashboard")} to="/dashboard">Dashboard</Link>
+              <Link className={navItemClass("groups")} to="/groups">Groups</Link>
+              <Link className={navItemClass("create")} to="/groups/create">Create group</Link>
             </>
           )}
         </nav>
@@ -138,9 +166,10 @@ function AppHeader() {
 
             {isAuthed ? (
               <>
-                <Link className="block rounded-lg px-4 py-3 text-lg font-semibold hover:bg-slate-100" to="/dashboard">Dashboard</Link>
-                <Link className="block rounded-lg px-4 py-3 text-lg font-semibold hover:bg-slate-100" to="/groups">Groups</Link>
-                <Link className="block rounded-lg px-4 py-3 text-lg font-semibold hover:bg-slate-100" to="/groups/create">Create group</Link>
+                <Link className={mobileNavItemClass("home")} to="/" onClick={() => setMobileOpen(false)}>Home</Link>
+                <Link className={mobileNavItemClass("dashboard")} to="/dashboard" onClick={() => setMobileOpen(false)}>Dashboard</Link>
+                <Link className={mobileNavItemClass("groups")} to="/groups" onClick={() => setMobileOpen(false)}>Groups</Link>
+                <Link className={mobileNavItemClass("create")} to="/groups/create" onClick={() => setMobileOpen(false)}>Create group</Link>
 
                 <div className="mt-3 flex items-center justify-between border-t pt-3">
                   <span className="text-sm text-slate-500">{user?.name || user?.email}</span>

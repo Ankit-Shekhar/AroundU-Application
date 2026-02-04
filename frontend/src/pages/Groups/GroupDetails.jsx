@@ -10,6 +10,8 @@ export default function GroupDetails() {
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState("");
 
+  const isJoined = Boolean(group?.isJoined);
+
   useEffect(() => {
     async function load() {
       setLoading(true);
@@ -27,13 +29,13 @@ export default function GroupDetails() {
   }, [groupId]);
 
   async function join() {
+    if (isJoined) return;
     setJoining(true);
     setError("");
     try {
       await groupService.joinGroup(groupId);
       const res = await groupService.getGroupDetails(groupId);
       setGroup(res.group);
-      alert("You joined this group (mock).");
     } catch {
       setError("Join failed.");
     } finally {
@@ -110,10 +112,14 @@ export default function GroupDetails() {
           <div className="flex flex-wrap gap-3 mt-2">
             <button
               onClick={join}
-              disabled={joining}
-              className="bg-blue-600 text-white px-4 py-2 rounded-full hover:bg-blue-700 disabled:opacity-50 transition"
+              disabled={joining || isJoined}
+              className={
+                isJoined
+                  ? "bg-slate-200 text-slate-700 px-4 py-2 rounded-full cursor-not-allowed disabled:opacity-70 transition"
+                  : "bg-blue-600 text-white px-4 py-2 rounded-full hover:bg-blue-700 disabled:opacity-50 transition"
+              }
             >
-              {joining ? "Joining..." : "Join group"}
+              {joining ? "Joining..." : isJoined ? "Joined" : "Join group"}
             </button>
             <Link
               to={`/groups/${groupId}/feed`}

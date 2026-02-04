@@ -1,8 +1,9 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useSocket } from "../../hooks/useSocket";
 import { messageService } from "../../services/message.service";
+import { groupService } from "../../services/group.service";
 import { useAuth } from "../../hooks/useAuth";
 import MessageBubble from "../../components/chat/MessageBubble";
 import FilePickerButton from "../../components/common/FilePickerButton";
@@ -19,6 +20,14 @@ export default function GroupChat() {
   } = useSocket();
   const { user } = useAuth();
   const currentUserId = user?._id || user?.id || null;
+  const currentUserRole = user?.role || null;
+  const isSuperAdmin = String(currentUserRole || "") === "superAdmin";
+
+  const [group, setGroup] = useState(null);
+  const [canAccess, setCanAccess] = useState(false);
+  const [checkingAccess, setCheckingAccess] = useState(true);
+  const [joiningGroup, setJoiningGroup] = useState(false);
+  const [accessError, setAccessError] = useState("");
 
   const [text, setText] = useState("");
   const [mediaFile, setMediaFile] = useState(null);
@@ -43,17 +52,65 @@ export default function GroupChat() {
   }
 
   useEffect(() => {
-    async function loadHistory() {
+    let cancelled = false;
+
+    async function checkAndLoad() {
+      setCheckingAccess(true);
+      setAccessError("");
       setLoadingHistory(true);
+      setMessages([]);
+      setCanAccess(false);
+
       try {
-        const res = await messageService.history(groupId);
-        setMessages(res.messages || []);
+        const res = await groupService.getGroupDetails(groupId);
+        if (cancelled) return;
+        const nextGroup = res.group || null;
+        setGroup(nextGroup);
+
+        const memberFlag = Boolean(nextGroup?.isJoined);
+        const allowed = isSuperAdmin || memberFlag;
+
+        if (allowed) {
+          setCanAccess(true);
+          const hist = await messageService.history(groupId);
+          if (cancelled) return;
+          setMessages(hist.messages || []);
+          return;
+        }
+
+        // Try history; if backend allows, treat as joined.
+        try {
+          const hist = await messageService.history(groupId);
+          if (cancelled) return;
+          setCanAccess(true);
+          setMessages(hist.messages || []);
+        } catch (e) {
+          const status = e?.response?.status;
+          if (status === 403) {
+            setCanAccess(false);
+            setAccessError("");
+          } else {
+            setCanAccess(false);
+            setAccessError("Failed to load chat.");
+          }
+        }
+      } catch {
+        if (cancelled) return;
+        setCanAccess(false);
+        setAccessError("Failed to load chat.");
       } finally {
-        setLoadingHistory(false);
+        if (!cancelled) {
+          setCheckingAccess(false);
+          setLoadingHistory(false);
+        }
       }
     }
-    loadHistory();
-  }, [groupId]);
+
+    checkAndLoad();
+    return () => {
+      cancelled = true;
+    };
+  }, [groupId, isSuperAdmin]);
 
   useEffect(() => {
     if (loadingHistory) return;
@@ -68,6 +125,8 @@ export default function GroupChat() {
   }, [messages.length, loadingHistory]);
 
   useEffect(() => {
+    if (!canAccess) return;
+
     joinGroupRoom(groupId);
     const off = onGroupMessage((msg) => {
       if (!msg) return;
@@ -98,7 +157,28 @@ export default function GroupChat() {
       offUpdated?.();
       leaveGroupRoom(groupId);
     };
-  }, [groupId, joinGroupRoom, leaveGroupRoom, onGroupMessage, onMessageUpdated]);
+  }, [groupId, canAccess, joinGroupRoom, leaveGroupRoom, onGroupMessage, onMessageUpdated]);
+
+  async function joinThisGroup() {
+    if (joiningGroup) return;
+    setJoiningGroup(true);
+    setAccessError("");
+    try {
+      await groupService.joinGroup(groupId);
+      setGroup((prev) => (prev ? { ...prev, isJoined: true } : prev));
+      setCanAccess(true);
+      setLoadingHistory(true);
+      const hist = await messageService.history(groupId);
+      setMessages(hist.messages || []);
+    } catch {
+      setAccessError("Join failed.");
+      setCanAccess(false);
+    } finally {
+      setLoadingHistory(false);
+      setJoiningGroup(false);
+      setCheckingAccess(false);
+    }
+  }
 
   function removeMessageById(messageId) {
     if (!messageId) return;
@@ -115,6 +195,7 @@ export default function GroupChat() {
   const canSend = useMemo(() => text.trim().length > 0 || !!mediaFile, [text, mediaFile]);
 
   async function send() {
+    if (!canAccess) return;
     if (!canSend) return;
     if (sending) return;
 
@@ -155,19 +236,56 @@ export default function GroupChat() {
     <div className="h-[100dvh] max-w-3xl mx-auto p-4 flex flex-col">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Group Chat</h2>
+          <h2 className="text-xl font-bold text-slate-900">{group?.name ? `${group.name} · Chat` : "Group Chat"}</h2>
           <div className={`mt-1 text-sm ${connected ? "text-emerald-600" : "text-slate-500"}`}>
             {connected ? "Connected" : "Connecting..."}
           </div>
         </div>
+        <div className="flex items-center gap-2">
+          <Link
+            to={`/groups/${groupId}`}
+            className="px-3 py-1 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100 text-sm"
+          >
+            Details
+          </Link>
+        </div>
       </div>
+
+      {accessError ? (
+        <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          {accessError}
+        </div>
+      ) : null}
+
+      {!checkingAccess && !canAccess && !isSuperAdmin ? (
+        <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+          <div className="text-slate-900 font-semibold">Join required</div>
+          <div className="mt-1 text-sm text-slate-700">You must join this group to view its chat.</div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={joinThisGroup}
+              disabled={joiningGroup}
+              className="rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+            >
+              {joiningGroup ? "Joining..." : "Join group"}
+            </button>
+            <Link
+              to={`/groups/${groupId}/feed`}
+              className="px-4 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100 text-sm"
+            >
+              View feed (locked)
+            </Link>
+          </div>
+        </div>
+      ) : null}
 
       <div
         ref={scrollRef}
         onScroll={updateStickiness}
         className="mt-3 flex-1 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3"
       >
-        {loadingHistory ? (
+        {!canAccess && !isSuperAdmin ? null : loadingHistory ? (
           <div className="text-slate-600">Loading messages...</div>
         ) : messages.length === 0 ? (
           <div className="text-slate-600">No messages yet. Start the conversation.</div>
@@ -188,7 +306,8 @@ export default function GroupChat() {
         )}
       </div>
 
-      <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
+      {canAccess || isSuperAdmin ? (
+        <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -226,7 +345,8 @@ export default function GroupChat() {
             {sending ? "Sending..." : "Send"}
           </button>
         </div>
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

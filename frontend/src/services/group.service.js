@@ -65,11 +65,11 @@ export const groupService = {
 
     const mine = await safe(() => this.getMyGroups());
     const fromMine = mine?.groups?.find((g) => String(g.id) === idStr);
-    if (fromMine) return { group: fromMine };
+    if (fromMine) return { group: { ...fromMine, isJoined: true } };
 
     const nearby = await safe(() => this.getNearbyGroups());
     const fromNearby = nearby?.groups?.find((g) => String(g.id) === idStr);
-    if (fromNearby) return { group: fromNearby };
+    if (fromNearby) return { group: { ...fromNearby, isJoined: false } };
 
     throw new Error("Group not found");
   },

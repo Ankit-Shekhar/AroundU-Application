@@ -14,11 +14,15 @@ export default function GroupFeed() {
   const { user } = useAuth();
   const currentUserId = user?._id || user?.id || null;
   const currentUserRole = user?.role || null;
+  const isSuperAdmin = String(currentUserRole || "") === "superAdmin";
 
   const [group, setGroup] = useState(null);
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [canAccess, setCanAccess] = useState(false);
+  const [joiningGroup, setJoiningGroup] = useState(false);
 
   const [caption, setCaption] = useState("");
   const [mediaFile, setMediaFile] = useState(null);
@@ -32,6 +36,8 @@ export default function GroupFeed() {
   }
 
   useEffect(() => {
+    if (!canAccess) return;
+
     joinGroupRoom(groupId);
     const offDeleted = onPostDeleted?.((payload) => {
       const roomId = payload?.roomId;
@@ -45,7 +51,7 @@ export default function GroupFeed() {
       offDeleted?.();
       leaveGroupRoom(groupId);
     };
-  }, [groupId, joinGroupRoom, leaveGroupRoom, onPostDeleted]);
+  }, [groupId, canAccess, joinGroupRoom, leaveGroupRoom, onPostDeleted]);
 
   async function refreshFeed() {
     setError("");
@@ -58,6 +64,22 @@ export default function GroupFeed() {
     }
   }
 
+  async function joinThisGroup() {
+    if (joiningGroup) return;
+    setJoiningGroup(true);
+    setError("");
+    try {
+      await groupService.joinGroup(groupId);
+      setGroup((prev) => (prev ? { ...prev, isJoined: true } : prev));
+      setCanAccess(true);
+      await refreshFeed();
+    } catch {
+      setError("Join failed.");
+    } finally {
+      setJoiningGroup(false);
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
 
@@ -67,11 +89,40 @@ export default function GroupFeed() {
       try {
         const res = await groupService.getGroupDetails(groupId);
         if (cancelled) return;
-        setGroup(res.group || null);
+        const nextGroup = res.group || null;
+        setGroup(nextGroup);
 
-        const feed = await postService.getFeed(groupId);
-        if (cancelled) return;
-        setPosts(Array.isArray(feed) ? feed : []);
+        const memberFlag = Boolean(nextGroup?.isJoined);
+        const allowedByRole = isSuperAdmin;
+        const allowed = allowedByRole || memberFlag;
+
+        if (allowed) {
+          setCanAccess(true);
+          const feed = await postService.getFeed(groupId);
+          if (cancelled) return;
+          setPosts(Array.isArray(feed) ? feed : []);
+          return;
+        }
+
+        // Membership might be unknown if my-groups call failed.
+        // Try fetching feed; if backend allows, treat as joined.
+        try {
+          const feed = await postService.getFeed(groupId);
+          if (cancelled) return;
+          setCanAccess(true);
+          setPosts(Array.isArray(feed) ? feed : []);
+        } catch (e) {
+          const status = e?.response?.status;
+          if (status === 403) {
+            setCanAccess(false);
+            setPosts([]);
+            setError("");
+          } else {
+            setCanAccess(false);
+            setPosts([]);
+            setError("Failed to load group feed.");
+          }
+        }
       } catch {
         if (cancelled) return;
         setError("Failed to load group feed.");
@@ -84,10 +135,14 @@ export default function GroupFeed() {
     return () => {
       cancelled = true;
     };
-  }, [groupId]);
+  }, [groupId, isSuperAdmin]);
 
   async function submitPost(e) {
     e?.preventDefault?.();
+    if (!canAccess) {
+      setError("Join this group to post.");
+      return;
+    }
     if (!mediaFile) {
       setError("Please select an image or video.");
       return;
@@ -156,7 +211,33 @@ export default function GroupFeed() {
 
         {error && <div className="bg-red-100 text-red-700 px-4 py-2 rounded-lg">{error}</div>}
 
-        <form onSubmit={submitPost} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+        {!loading && !canAccess && !isSuperAdmin ? (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+            <div className="text-slate-900 font-semibold">Join required</div>
+            <div className="mt-1 text-sm text-slate-700">
+              You must join this group to view its feed.
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={joinThisGroup}
+                disabled={joiningGroup}
+                className="rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+              >
+                {joiningGroup ? "Joining..." : "Join group"}
+              </button>
+              <Link
+                to={`/groups/${groupId}`}
+                className="px-4 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100"
+              >
+                View details
+              </Link>
+            </div>
+          </div>
+        ) : null}
+
+        {canAccess || isSuperAdmin ? (
+          <form onSubmit={submitPost} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
           <div className="text-sm font-semibold text-slate-900">Create a post</div>
           <div className="mt-3 flex flex-col gap-3">
             <input
@@ -194,11 +275,12 @@ export default function GroupFeed() {
               </button>
             </div>
           </div>
-        </form>
+          </form>
+        ) : null}
 
         {loading ? (
           <p className="text-gray-500">Loading feed…</p>
-        ) : posts.length === 0 ? (
+        ) : !canAccess && !isSuperAdmin ? null : posts.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
             <p className="text-slate-700 font-medium">No posts yet</p>
             <p className="text-slate-600 text-sm mt-1">Be the first to post something.</p>
