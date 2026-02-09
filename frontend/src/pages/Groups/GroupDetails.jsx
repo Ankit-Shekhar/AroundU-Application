@@ -1,14 +1,23 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { groupService } from "../../services/group.service";
+import { useAuth } from "../../hooks/useAuth";
+import MapView from "../../components/map/MapView";
+import { formatDistance, formatDuration, getOsrmRoute } from "../../utils/osrm";
 
 export default function GroupDetails() {
   const { groupId } = useParams();
+  const { user } = useAuth();
   const [group, setGroup] = useState(null);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState("");
+
+  const [meetingPoints, setMeetingPoints] = useState([]);
+  const [routeInfo, setRouteInfo] = useState(null);
+  const [loadingMap, setLoadingMap] = useState(false);
 
   const isJoined = Boolean(group?.isJoined);
 
@@ -28,6 +37,64 @@ export default function GroupDetails() {
     load();
   }, [groupId]);
 
+  const myCoords = useMemo(() => {
+    const c = user?.location?.coordinates;
+    if (!Array.isArray(c) || c.length !== 2) return null;
+    const lon = Number(c[0]);
+    const lat = Number(c[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    return { lat, lon };
+  }, [user?.location?.coordinates]);
+
+  const groupCoords = useMemo(() => {
+    const c = group?.location?.coordinates;
+    if (!Array.isArray(c) || c.length !== 2) return null;
+    const lon = Number(c[0]);
+    const lat = Number(c[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    return { lat, lon };
+  }, [group?.location?.coordinates]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadMapData() {
+      if (!groupId) return;
+      if (!myCoords || !groupCoords) return;
+
+      setLoadingMap(true);
+      try {
+        const [mpRes, r] = await Promise.all([
+          groupService.getMeetingPoints(groupId).catch(() => ({ meetingPoints: [] })),
+          getOsrmRoute({
+            profile: "driving",
+            from: { lat: myCoords.lat, lon: myCoords.lon },
+            to: { lat: groupCoords.lat, lon: groupCoords.lon },
+          }),
+        ]);
+
+        if (cancelled) return;
+        setMeetingPoints(mpRes.meetingPoints || []);
+        setRouteInfo({
+          distanceMeters: r.distanceMeters,
+          durationSeconds: r.durationSeconds,
+          latLngs: r.latLngs,
+        });
+      } catch {
+        if (cancelled) return;
+        setMeetingPoints([]);
+        setRouteInfo(null);
+      } finally {
+        if (!cancelled) setLoadingMap(false);
+      }
+    }
+
+    loadMapData();
+    return () => {
+      cancelled = true;
+    };
+  }, [groupId, myCoords, groupCoords]);
+
   async function join() {
     if (isJoined) return;
     setJoining(true);
@@ -40,6 +107,22 @@ export default function GroupDetails() {
       setError("Join failed.");
     } finally {
       setJoining(false);
+    }
+  }
+
+  async function leave() {
+    if (!isJoined) return;
+    if (leaving) return;
+    setLeaving(true);
+    setError("");
+    try {
+      await groupService.leaveGroup(groupId);
+      const res = await groupService.getGroupDetails(groupId);
+      setGroup(res.group);
+    } catch {
+      setError("Leave failed.");
+    } finally {
+      setLeaving(false);
     }
   }
 
@@ -121,6 +204,16 @@ export default function GroupDetails() {
             >
               {joining ? "Joining..." : isJoined ? "Joined" : "Join group"}
             </button>
+
+            {isJoined ? (
+              <button
+                onClick={leave}
+                disabled={leaving}
+                className="bg-rose-600 text-white px-4 py-2 rounded-full hover:bg-rose-700 disabled:opacity-50 transition"
+              >
+                {leaving ? "Leaving..." : "Leave group"}
+              </button>
+            ) : null}
             <Link
               to={`/groups/${groupId}/feed`}
               className="px-4 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100"
@@ -156,6 +249,32 @@ export default function GroupDetails() {
             <p className="text-gray-600 mt-2 text-sm">
               Ideal for people interested in volunteering, fitness, or local community projects. Designed for safe, activity-based engagement.
             </p>
+          </div>
+        </div>
+
+        {/* Map + Route + Meeting points */}
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h4 className="text-lg font-semibold text-slate-900">Map</h4>
+            {loadingMap ? (
+              <div className="text-sm text-slate-600">Loading route…</div>
+            ) : routeInfo ? (
+              <div className="text-sm text-slate-700">
+                {formatDistance(routeInfo.distanceMeters)} · {formatDuration(routeInfo.durationSeconds)}
+              </div>
+            ) : (
+              <div className="text-sm text-slate-600">Route unavailable</div>
+            )}
+          </div>
+
+          <div className="mt-3">
+            <MapView
+              groups={group ? [group] : []}
+              myLocation={user?.location}
+              routes={routeInfo?.latLngs ? [{ id: "me-to-group", latLngs: routeInfo.latLngs }] : []}
+              meetingPoints={meetingPoints}
+              className="h-[420px]"
+            />
           </div>
         </div>
       </div>

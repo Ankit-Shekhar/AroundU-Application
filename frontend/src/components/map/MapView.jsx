@@ -1,6 +1,6 @@
 
 import React, { useEffect, useMemo } from "react";
-import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Marker, Popup, Polyline, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 
 const greenPinSvg = `
@@ -56,7 +56,14 @@ function toLatLngFromGeoJson(location) {
 	return [lat, lon];
 }
 
-export default function MapView({ className = "", groups = [], myLocation = null, preview = null }) {
+export default function MapView({
+	className = "",
+	groups = [],
+	myLocation = null,
+	preview = null,
+	routes = [],
+	meetingPoints = [],
+}) {
 	const points = useMemo(() => {
 		if (!Array.isArray(groups)) return [];
 		return groups
@@ -83,6 +90,32 @@ export default function MapView({ className = "", groups = [], myLocation = null
 	}, [preview]);
 
 	const myPos = useMemo(() => toLatLngFromGeoJson(myLocation), [myLocation]);
+
+	const routeLatLngs = useMemo(() => {
+		if (!Array.isArray(routes)) return [];
+		return routes
+			.map((r) => ({
+				id: r?.id || r?.groupId || r?.key || JSON.stringify(r?.latLngs || []),
+				latLngs: Array.isArray(r?.latLngs) ? r.latLngs : [],
+			}))
+			.filter((r) => Array.isArray(r.latLngs) && r.latLngs.length > 1);
+	}, [routes]);
+
+	const meetingPointPositions = useMemo(() => {
+		if (!Array.isArray(meetingPoints)) return [];
+		return meetingPoints
+			.map((p) => {
+				const lat = Number(p?.lat);
+				const lon = Number(p?.lon);
+				if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+				return {
+					id: `${p?.osmType || "mp"}:${p?.osmId || ""}:${lat}:${lon}`,
+					name: p?.name || "Meeting point",
+					pos: [lat, lon],
+				};
+			})
+			.filter(Boolean);
+	}, [meetingPoints]);
 
 	const mapDefaults = useMemo(() => {
 		// Start somewhere sensible; will be improved in later step (fit bounds)
@@ -214,6 +247,35 @@ export default function MapView({ className = "", groups = [], myLocation = null
 							</Popup>
 						</Marker>
 					</React.Fragment>
+				))}
+
+				{routeLatLngs.map((r) => (
+					<Polyline
+						key={r.id}
+						positions={r.latLngs}
+						pathOptions={{ color: "#2563eb", weight: 4, opacity: 0.8 }}
+					/>
+				))}
+
+				{meetingPointPositions.map((p) => (
+					<CircleMarker
+						key={p.id}
+						center={p.pos}
+						radius={7}
+						pathOptions={{
+							color: "#ffffff",
+							weight: 2,
+							fillColor: "#f59e0b",
+							fillOpacity: 0.95,
+						}}
+					>
+						<Popup>
+							<div className="space-y-1">
+								<div className="font-semibold text-slate-900">{p.name}</div>
+								<div className="text-xs text-slate-600">Suggested meeting point</div>
+							</div>
+						</Popup>
+					</CircleMarker>
 				))}
 
 				<FitBounds points={points} myPos={myPos} previewPos={previewPos} />

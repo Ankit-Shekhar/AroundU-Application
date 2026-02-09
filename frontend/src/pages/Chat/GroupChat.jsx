@@ -7,6 +7,8 @@ import { groupService } from "../../services/group.service";
 import { useAuth } from "../../hooks/useAuth";
 import MessageBubble from "../../components/chat/MessageBubble";
 import FilePickerButton from "../../components/common/FilePickerButton";
+import MapView from "../../components/map/MapView";
+import { formatDistance, formatDuration, getOsrmRoute } from "../../utils/osrm";
 
 export default function GroupChat() {
   const { groupId } = useParams();
@@ -34,6 +36,10 @@ export default function GroupChat() {
   const [messages, setMessages] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [sending, setSending] = useState(false);
+
+  const [meetingPoints, setMeetingPoints] = useState([]);
+  const [routeInfo, setRouteInfo] = useState(null);
+  const [loadingMap, setLoadingMap] = useState(false);
 
   const scrollRef = useRef(null);
   const stickToBottomRef = useRef(true);
@@ -111,6 +117,65 @@ export default function GroupChat() {
       cancelled = true;
     };
   }, [groupId, isSuperAdmin]);
+
+  const myCoords = useMemo(() => {
+    const c = user?.location?.coordinates;
+    if (!Array.isArray(c) || c.length !== 2) return null;
+    const lon = Number(c[0]);
+    const lat = Number(c[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    return { lat, lon };
+  }, [user?.location?.coordinates]);
+
+  const groupCoords = useMemo(() => {
+    const c = group?.location?.coordinates;
+    if (!Array.isArray(c) || c.length !== 2) return null;
+    const lon = Number(c[0]);
+    const lat = Number(c[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    return { lat, lon };
+  }, [group?.location?.coordinates]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadMapData() {
+      if (!groupId) return;
+      if (!canAccess && !isSuperAdmin) return;
+      if (!myCoords || !groupCoords) return;
+
+      setLoadingMap(true);
+      try {
+        const [mpRes, r] = await Promise.all([
+          groupService.getMeetingPoints(groupId).catch(() => ({ meetingPoints: [] })),
+          getOsrmRoute({
+            profile: "driving",
+            from: { lat: myCoords.lat, lon: myCoords.lon },
+            to: { lat: groupCoords.lat, lon: groupCoords.lon },
+          }),
+        ]);
+
+        if (cancelled) return;
+        setMeetingPoints(mpRes.meetingPoints || []);
+        setRouteInfo({
+          distanceMeters: r.distanceMeters,
+          durationSeconds: r.durationSeconds,
+          latLngs: r.latLngs,
+        });
+      } catch {
+        if (cancelled) return;
+        setMeetingPoints([]);
+        setRouteInfo(null);
+      } finally {
+        if (!cancelled) setLoadingMap(false);
+      }
+    }
+
+    loadMapData();
+    return () => {
+      cancelled = true;
+    };
+  }, [groupId, canAccess, isSuperAdmin, myCoords, groupCoords]);
 
   useEffect(() => {
     if (loadingHistory) return;
@@ -233,23 +298,53 @@ export default function GroupChat() {
   }
 
   return (
-    <div className="h-[100dvh] max-w-3xl mx-auto p-4 flex flex-col">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">{group?.name ? `${group.name} · Chat` : "Group Chat"}</h2>
-          <div className={`mt-1 text-sm ${connected ? "text-emerald-600" : "text-slate-500"}`}>
-            {connected ? "Connected" : "Connecting..."}
+    <div className="h-[100dvh] w-full px-4 py-4">
+      <div className="mx-auto max-w-7xl h-full grid gap-4 lg:grid-cols-[1fr,1.2fr]">
+        {/* LEFT: MAP */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-3 flex flex-col min-h-[280px]">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold text-slate-900">Map</div>
+              {loadingMap ? (
+                <div className="text-xs text-slate-600">Loading route…</div>
+              ) : routeInfo ? (
+                <div className="text-xs text-slate-600">
+                  {formatDistance(routeInfo.distanceMeters)} · {formatDuration(routeInfo.durationSeconds)}
+                </div>
+              ) : (
+                <div className="text-xs text-slate-600">Route unavailable</div>
+              )}
+            </div>
+
+            <Link
+              to={`/groups/${groupId}`}
+              className="px-3 py-1 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100 text-sm"
+            >
+              Details
+            </Link>
+          </div>
+
+          <div className="mt-3 flex-1">
+            <MapView
+              className="h-full"
+              groups={group ? [group] : []}
+              myLocation={user?.location}
+              routes={routeInfo?.latLngs ? [{ id: "me-to-group", latLngs: routeInfo.latLngs }] : []}
+              meetingPoints={meetingPoints}
+            />
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Link
-            to={`/groups/${groupId}`}
-            className="px-3 py-1 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-100 text-sm"
-          >
-            Details
-          </Link>
-        </div>
-      </div>
+
+        {/* RIGHT: CHAT */}
+        <div className="h-full flex flex-col">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold text-slate-900">{group?.name ? `${group.name} · Chat` : "Group Chat"}</h2>
+              <div className={`mt-1 text-sm ${connected ? "text-emerald-600" : "text-slate-500"}`}>
+                {connected ? "Connected" : "Connecting..."}
+              </div>
+            </div>
+          </div>
 
       {accessError ? (
         <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
@@ -347,6 +442,8 @@ export default function GroupChat() {
         </div>
         </div>
       ) : null}
+        </div>
+      </div>
     </div>
   );
 }

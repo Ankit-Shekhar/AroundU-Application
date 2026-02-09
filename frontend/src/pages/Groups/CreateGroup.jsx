@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { groupService } from "../../services/group.service";
 import { GROUP_CATEGORIES } from "../../constants/groupCategories";
+import { GROUP_SUBCATEGORIES, getDefaultSubcategory } from "../../constants/groupSubcategories";
 import MapView from "../../components/map/MapView";
 
 export default function CreateGroup() {
@@ -10,6 +11,7 @@ export default function CreateGroup() {
 
   const [name, setName] = useState("");
   const [category, setCategory] = useState(GROUP_CATEGORIES[0].key);
+  const [subCategory, setSubCategory] = useState(getDefaultSubcategory(GROUP_CATEGORIES[0].key));
   const [description, setDescription] = useState("");
   const [rules, setRules] = useState("");
 
@@ -64,11 +66,17 @@ export default function CreateGroup() {
       return;
     }
 
+    if (!String(subCategory).trim()) {
+      setError("Please select a sub-category.");
+      return;
+    }
+
     setLoading(true);
     try {
       const payload = {
         name,
         category,
+        subCategory,
         description,
         latitude,
         longitude,
@@ -133,11 +141,33 @@ export default function CreateGroup() {
                 <select
                   className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-3 text-base focus:border-blue-500 focus:ring-blue-500"
                   value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setCategory(next);
+                    setSubCategory(getDefaultSubcategory(next));
+                  }}
                 >
                   {GROUP_CATEGORIES.map((c) => (
                     <option key={c.key} value={c.key}>
                       {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-base font-semibold text-slate-800">
+                  Sub-category
+                </label>
+                <select
+                  className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-3 text-base focus:border-blue-500 focus:ring-blue-500"
+                  value={subCategory}
+                  onChange={(e) => setSubCategory(e.target.value)}
+                  required
+                >
+                  {(GROUP_SUBCATEGORIES?.[category] || []).map((sc) => (
+                    <option key={sc.key} value={sc.key}>
+                      {sc.label}
                     </option>
                   ))}
                 </select>

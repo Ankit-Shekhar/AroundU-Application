@@ -8,6 +8,7 @@ import { communityService } from "../../services/community.service";
 import MapView from "../../components/map/MapView";
 import meetingImage from "../../assets/meeting.jpg";
 import Feedback from "../../components/common/Feedback";
+import { formatDistance, formatDuration, getOsrmRoute } from "../../utils/osrm";
 
 /* ---------------- BUTTON STYLES ---------------- */
 
@@ -35,6 +36,9 @@ export default function Dashboard() {
 
   const [suggestedGroups, setSuggestedGroups] = useState([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(true);
+
+  const [nearbyRoutes, setNearbyRoutes] = useState({});
+  const [routeLoading, setRouteLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -80,6 +84,76 @@ export default function Dashboard() {
     }
     load();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadRoutes() {
+      const coords = user?.location?.coordinates;
+      const hasMe = Array.isArray(coords) && coords.length === 2;
+      if (!hasMe) return;
+      if (!Array.isArray(suggestedGroups) || suggestedGroups.length === 0) return;
+
+      const meLon = Number(coords[0]);
+      const meLat = Number(coords[1]);
+      if (!Number.isFinite(meLat) || !Number.isFinite(meLon)) return;
+
+      function haversineKm(aLat, aLon, bLat, bLon) {
+        const R = 6371;
+        const dLat = ((bLat - aLat) * Math.PI) / 180;
+        const dLon = ((bLon - aLon) * Math.PI) / 180;
+        const s1 = Math.sin(dLat / 2);
+        const s2 = Math.sin(dLon / 2);
+        const aa = s1 * s1 + Math.cos((aLat * Math.PI) / 180) * Math.cos((bLat * Math.PI) / 180) * s2 * s2;
+        return 2 * R * Math.asin(Math.min(1, Math.sqrt(aa)));
+      }
+
+      const withCoords = suggestedGroups
+        .map((g) => {
+          const c = g?.location?.coordinates;
+          const lon = Number(c?.[0]);
+          const lat = Number(c?.[1]);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+          return { g, lat, lon, d: haversineKm(meLat, meLon, lat, lon) };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.d - b.d)
+        .slice(0, 5);
+
+      if (withCoords.length === 0) return;
+
+      setRouteLoading(true);
+      try {
+        const next = {};
+        for (const item of withCoords) {
+          const groupId = item.g?.id;
+          if (!groupId) continue;
+          const route = await getOsrmRoute({
+            profile: "driving",
+            from: { lat: meLat, lon: meLon },
+            to: { lat: item.lat, lon: item.lon },
+          });
+          next[groupId] = {
+            groupId,
+            distanceMeters: route.distanceMeters,
+            durationSeconds: route.durationSeconds,
+            latLngs: route.latLngs,
+          };
+          if (cancelled) return;
+        }
+        if (!cancelled) setNearbyRoutes(next);
+      } catch {
+        if (!cancelled) setNearbyRoutes({});
+      } finally {
+        if (!cancelled) setRouteLoading(false);
+      }
+    }
+
+    loadRoutes();
+    return () => {
+      cancelled = true;
+    };
+  }, [suggestedGroups, user?.location?.coordinates]);
 
   async function handleLogout() {
     await logout();
@@ -234,7 +308,44 @@ export default function Dashboard() {
               </div>
 
               <div className="md:pl-2">
-                  <MapView groups={suggestedGroups} myLocation={user?.location} />
+                  <MapView
+                    groups={suggestedGroups}
+                    myLocation={user?.location}
+                    routes={Object.values(nearbyRoutes)}
+                    className="h-[360px]"
+                  />
+
+                  <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="text-sm font-semibold text-slate-900">Route & distance</div>
+                    {!Array.isArray(suggestedGroups) || suggestedGroups.length === 0 ? (
+                      <div className="mt-1 text-sm text-slate-600">No groups to route to yet.</div>
+                    ) : !user?.location?.coordinates ? (
+                      <div className="mt-1 text-sm text-slate-600">Update your location to see routes.</div>
+                    ) : routeLoading ? (
+                      <div className="mt-1 text-sm text-slate-600">Calculating routes…</div>
+                    ) : (
+                      <div className="mt-2 space-y-2">
+                        {Object.values(nearbyRoutes).map((r) => {
+                          const g = suggestedGroups.find((x) => String(x.id) === String(r.groupId));
+                          return (
+                            <div key={r.groupId} className="flex items-center justify-between gap-3">
+                              <div className="min-w-0">
+                                <div className="truncate text-sm font-semibold text-slate-900">
+                                  {g?.name || "Nearby group"}
+                                </div>
+                                <div className="text-xs text-slate-600">
+                                  {formatDistance(r.distanceMeters)} · {formatDuration(r.durationSeconds)}
+                                </div>
+                              </div>
+                              <Link to={`/groups/${r.groupId}`} className={outlineSmallBtn}>
+                                View
+                              </Link>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
               </div>
             </div>
           </div>

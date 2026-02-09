@@ -37,10 +37,11 @@ export const groupService = {
     return { groups: normalizeGroups(groups) };
   },
 
-  async createGroup({ name, category, description, latitude, longitude, radiusKm }) {
+  async createGroup({ name, category, subCategory, description, latitude, longitude, radiusKm }) {
     const { data } = await api.post(API.GROUP.CREATE, {
       name,
       category,
+      subCategory,
       description,
       latitude,
       longitude,
@@ -79,8 +80,28 @@ export const groupService = {
     return unwrapApiResponse(data);
   },
 
+  async getMeetingPoints(groupId) {
+    const { data } = await api.get(API.GROUP.MEETING_POINTS(groupId));
+    const payload = unwrapApiResponse(data);
+    return {
+      meetingPoints: Array.isArray(payload?.meetingPoints) ? payload.meetingPoints : [],
+      lastFetchedAt: payload?.lastFetchedAt || null,
+      lastError: payload?.lastError || null,
+      lastResultCount: payload?.lastResultCount ?? null,
+    };
+  },
+
   async leaveGroup(groupId) {
     const { data } = await api.delete(API.GROUP_MEMBER.LEAVE(groupId));
     return unwrapApiResponse(data);
+  },
+
+  async updateLocation(groupId, { latitude, longitude }) {
+    const { data } = await api.patch(API.GROUP.UPDATE_LOCATION(groupId), {
+      latitude,
+      longitude,
+    });
+    const group = unwrapApiResponse(data);
+    return { group: normalizeGroup(group) };
   },
 };

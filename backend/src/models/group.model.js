@@ -13,6 +13,14 @@ const groupSchema = new Schema(
             required: true
         },
 
+        subCategory: {
+            type: String,
+            required: true,
+            trim: true,
+            minlength: 1,
+            maxlength: 64
+        },
+
         description: String,
 
         createdBy: {
@@ -36,6 +44,44 @@ const groupSchema = new Schema(
             type: Number,
             default: 1000
         }, // meters
+
+        meetingPointsCacheKey: {
+            type: String,
+            default: null
+        },
+
+        meetingPointsAttemptCount: {
+            type: Number,
+            default: 0
+        },
+
+        meetingPointsLastResultCount: {
+            type: Number,
+            default: 0
+        },
+
+        meetingPointsLastFetchedAt: {
+            type: Date,
+            default: null
+        },
+
+        meetingPointsLastError: {
+            type: String,
+            default: null
+        },
+
+        meetingPoints: {
+            type: [
+                {
+                    osmType: { type: String, required: true },
+                    osmId: { type: Number, required: true },
+                    name: { type: String, default: "" },
+                    lat: { type: Number, required: true },
+                    lon: { type: Number, required: true },
+                },
+            ],
+            default: []
+        },
 
         isDefault: {
             type: Boolean,
