@@ -245,7 +245,7 @@ export default function PostCard({ post, canInteract = true, currentUserId, curr
 	return (
 		<div
 			ref={cardRef}
-			className="rounded-2xl border border-slate-200 p-4 max-w-md mx-auto relative"
+			className="rounded-2xl border border-slate-200 bg-white p-4 max-w-md mx-auto relative shadow-sm"
 			onContextMenu={onRightClick}
 			onMouseEnter={onHoverStart}
 			onMouseLeave={onHoverEnd}
@@ -285,7 +285,7 @@ export default function PostCard({ post, canInteract = true, currentUserId, curr
 					aria-label={isLikedByMe ? "Unlike" : "Like"}
 					className={
 						"inline-flex items-center gap-2 px-3 py-1 rounded-full border border-slate-300 hover:bg-slate-50 disabled:opacity-50 " +
-						(isLikedByMe ? "text-red-600" : "text-slate-700")
+						(isLikedByMe ? "text-emerald-700 border-emerald-300 bg-emerald-50" : "text-slate-700")
 					}
 				>
 					<span className={likePop ? "like-pop inline-flex" : "inline-flex"}>

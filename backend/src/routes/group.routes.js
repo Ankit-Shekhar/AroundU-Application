@@ -3,7 +3,8 @@ import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { 
     createGroup, 
     getNearbyGroups,
-    updateGroupLocation
+    updateGroupLocation,
+    deleteGroup
  } from "../controllers/group.controllers.js";
 
 const router = Router();
@@ -16,5 +17,8 @@ router.get("/get-nearby-groups", verifyJWT, getNearbyGroups);
 
 // Update group location (creator or superAdmin)
 router.patch("/:groupId/update-location", verifyJWT, updateGroupLocation);
+
+// Delete group (creator or superAdmin)
+router.delete("/:groupId/delete-group", verifyJWT, deleteGroup);
 
 export default router;

@@ -93,4 +93,9 @@ export const groupService = {
     const group = unwrapApiResponse(data);
     return { group: normalizeGroup(group) };
   },
+
+  async deleteGroup(groupId) {
+    const { data } = await api.delete(API.GROUP.DELETE(groupId));
+    return unwrapApiResponse(data);
+  },
 };

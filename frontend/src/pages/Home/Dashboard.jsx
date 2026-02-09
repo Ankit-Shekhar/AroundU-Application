@@ -5,13 +5,15 @@ import { useAuth } from "../../hooks/useAuth";
 import { useLocation } from "../../hooks/useLocation";
 import { groupService } from "../../services/group.service";
 import { communityService } from "../../services/community.service";
+import MapView from "../../components/map/MapView";
 import meetingImage from "../../assets/meeting.jpg";
 import Feedback from "../../components/common/Feedback";
+import { getOsrmRoute } from "../../utils/osrm";
 
 /* ---------------- BUTTON STYLES ---------------- */
 
 const primaryBtn =
-  "inline-flex items-center justify-center rounded-full bg-blue-600 px-5 py-2.5 text-base font-semibold text-white shadow hover:bg-blue-700 transition";
+  "inline-flex items-center justify-center rounded-full bg-emerald-600 px-5 py-2.5 text-base font-semibold text-white shadow hover:bg-emerald-700 transition";
 
 const outlineBtn =
   "inline-flex items-center justify-center rounded-full border border-slate-300 bg-white px-5 py-2.5 text-base font-medium text-slate-700 hover:bg-slate-50 transition";
@@ -35,7 +37,8 @@ export default function Dashboard() {
   const [suggestedGroups, setSuggestedGroups] = useState([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(true);
 
-  
+  const [nearbyRoutes, setNearbyRoutes] = useState([]);
+  const [routeLoading, setRouteLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -81,6 +84,70 @@ export default function Dashboard() {
     }
     load();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadRoutes() {
+      const coords = user?.location?.coordinates;
+      const hasMe = Array.isArray(coords) && coords.length === 2;
+      if (!hasMe) return;
+      if (!Array.isArray(suggestedGroups) || suggestedGroups.length === 0) return;
+
+      const meLon = Number(coords[0]);
+      const meLat = Number(coords[1]);
+      if (!Number.isFinite(meLat) || !Number.isFinite(meLon)) return;
+
+      const withCoords = suggestedGroups
+        .map((g) => {
+          const c = g?.location?.coordinates;
+          const lon = Number(c?.[0]);
+          const lat = Number(c?.[1]);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+          return { groupId: g?.id, lat, lon };
+        })
+        .filter((x) => x && x.groupId);
+
+      if (withCoords.length === 0) return;
+
+      setRouteLoading(true);
+      try {
+        const concurrency = 4;
+        const results = [];
+        let index = 0;
+
+        async function worker() {
+          while (index < withCoords.length && !cancelled) {
+            const current = withCoords[index++];
+            try {
+              const r = await getOsrmRoute({
+                profile: "driving",
+                from: { lat: meLat, lon: meLon },
+                to: { lat: current.lat, lon: current.lon },
+              });
+              results.push({
+                id: String(current.groupId),
+                groupId: String(current.groupId),
+                latLngs: r.latLngs,
+              });
+            } catch {
+              // ignore individual route failures
+            }
+          }
+        }
+
+        await Promise.all(Array.from({ length: Math.min(concurrency, withCoords.length) }, worker));
+        if (!cancelled) setNearbyRoutes(results);
+      } finally {
+        if (!cancelled) setRouteLoading(false);
+      }
+    }
+
+    loadRoutes();
+    return () => {
+      cancelled = true;
+    };
+  }, [suggestedGroups, user?.location?.coordinates]);
 
 
 
@@ -207,7 +274,7 @@ export default function Dashboard() {
               Based on your one-time location, these groups might interest you.
             </p>
 
-            <div className="mt-5">
+            <div className="mt-5 space-y-4">
               <div className="space-y-3">
                 {loadingSuggestions ? (
                   <p className="text-sm text-slate-500">Loading suggestions…</p>
@@ -234,6 +301,24 @@ export default function Dashboard() {
                     </div>
                   ))
                 )}
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="text-sm font-semibold text-slate-900">Map</div>
+                  <div className="text-xs text-slate-600">
+                    {routeLoading ? "Loading routes…" : "Routes to nearby groups"}
+                  </div>
+                </div>
+
+                <div className="mt-3">
+                  <MapView
+                    groups={suggestedGroups}
+                    myLocation={user?.location}
+                    routes={nearbyRoutes}
+                    className="h-[340px]"
+                  />
+                </div>
               </div>
             </div>
           </div>

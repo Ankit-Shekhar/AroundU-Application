@@ -238,7 +238,7 @@ export default function MapView({
 					<Polyline
 						key={r.id}
 						positions={r.latLngs}
-						pathOptions={{ color: "#2563eb", weight: 4, opacity: 0.8 }}
+						pathOptions={{ color: "#16a34a", weight: 4, opacity: 0.85 }}
 					/>
 				))}
 

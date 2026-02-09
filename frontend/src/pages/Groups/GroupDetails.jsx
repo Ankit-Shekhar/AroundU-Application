@@ -1,6 +1,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { groupService } from "../../services/group.service";
 import { useAuth } from "../../hooks/useAuth";
 import MapView from "../../components/map/MapView";
@@ -8,17 +8,27 @@ import { formatDistance, formatDuration, getOsrmRoute } from "../../utils/osrm";
 
 export default function GroupDetails() {
   const { groupId } = useParams();
+  const nav = useNavigate();
   const { user } = useAuth();
   const [group, setGroup] = useState(null);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
 
   const [routeInfo, setRouteInfo] = useState(null);
   const [loadingMap, setLoadingMap] = useState(false);
 
   const isJoined = Boolean(group?.isJoined);
+
+  const canDelete = useMemo(() => {
+    const role = String(user?.role || "");
+    if (role === "superAdmin") return true;
+    const uid = user?._id || user?.id;
+    const createdBy = group?.createdBy && typeof group.createdBy === "object" ? (group.createdBy?._id || group.createdBy?.id) : group?.createdBy;
+    return uid && createdBy && String(uid) === String(createdBy);
+  }, [group?.createdBy, user?._id, user?.id, user?.role]);
 
   useEffect(() => {
     async function load() {
@@ -120,6 +130,25 @@ export default function GroupDetails() {
     }
   }
 
+  async function deleteThisGroup() {
+    if (!canDelete) return;
+    if (deleting) return;
+    const ok = window.confirm("Delete this group? This will remove its chat/feed/posts for everyone.");
+    if (!ok) return;
+
+    setDeleting(true);
+    setError("");
+    try {
+      await groupService.deleteGroup(groupId);
+      nav("/groups");
+    } catch (e) {
+      const msg = e?.response?.data?.message;
+      setError(msg || "Delete failed.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto p-4">
@@ -193,7 +222,7 @@ export default function GroupDetails() {
               className={
                 isJoined
                   ? "bg-emerald-600 text-white px-4 py-2 rounded-full disabled:opacity-80 transition"
-                  : "bg-blue-600 text-white px-4 py-2 rounded-full hover:bg-blue-700 disabled:opacity-50 transition"
+                  : "bg-emerald-600 text-white px-4 py-2 rounded-full hover:bg-emerald-700 disabled:opacity-50 transition"
               }
             >
               {joining ? "Joining..." : isJoined ? "Joined" : "Join group"}
@@ -206,6 +235,16 @@ export default function GroupDetails() {
                 className="bg-rose-600 text-white px-4 py-2 rounded-full hover:bg-rose-700 disabled:opacity-50 transition"
               >
                 {leaving ? "Leaving..." : "Leave group"}
+              </button>
+            ) : null}
+
+            {canDelete ? (
+              <button
+                onClick={deleteThisGroup}
+                disabled={deleting}
+                className="px-4 py-2 rounded-full border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+              >
+                {deleting ? "Deleting..." : "Delete group"}
               </button>
             ) : null}
             <Link

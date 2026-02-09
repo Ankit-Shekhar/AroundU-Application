@@ -4,6 +4,11 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import Group from "../models/group.model.js";
 import GroupMember from "../models/groupMember.model.js";
 import Community from "../models/community.model.js";
+import Post from "../models/post.model.js";
+import Message from "../models/message.model.js";
+import Meeting from "../models/meetings.model.js";
+import { Like } from "../models/like.model.js";
+import { Comment } from "../models/comment.model.js";
 import { User } from "../models/user.model.js";
 import CommunityMember from "../models/communityMember.model.js";
 import { ensureDefaultCommunity } from "../utils/communities.js";
@@ -186,8 +191,50 @@ const getNearbyGroups = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, "Nearby groups fetched", nearbyGroups));
 });
 
+// 4️⃣ deleteGroup
+// DELETE /api/v1/group/:groupId/delete-group
+const deleteGroup = asyncHandler(async (req, res) => {
+  const { groupId } = req.params || {};
+  const userId = await req.user?._id;
+
+  if (!userId) throw new ApiError(401, "Unauthorized");
+  if (!groupId) throw new ApiError(400, "groupId is required");
+
+  const group = await Group.findById(groupId).select("createdBy isDefault");
+  if (!group) throw new ApiError(404, "Group not found");
+
+  const role = String(req.user?.role || "");
+  const isSuperAdmin = role === "superAdmin";
+  const isOwner = String(group.createdBy || "") === String(userId);
+  if (!isOwner && !isSuperAdmin) {
+    throw new ApiError(403, "Only the group creator or super admin can delete this group");
+  }
+  if (group.isDefault && !isSuperAdmin) {
+    throw new ApiError(403, "Default groups can only be deleted by super admin");
+  }
+
+  // Cascade cleanup to avoid orphaned data.
+  // Note: media cleanup (Cloudinary) is not performed here.
+  const posts = await Post.find({ groupId: group._id }).select("_id");
+  const postIds = posts.map((p) => p._id);
+
+  await Promise.all([
+    Community.updateMany({ groups: group._id }, { $pull: { groups: group._id } }),
+    GroupMember.deleteMany({ groupId: group._id }),
+    Meeting.deleteMany({ groupId: group._id }),
+    Message.deleteMany({ groupId: group._id }),
+    Post.deleteMany({ groupId: group._id }),
+    postIds.length ? Like.deleteMany({ postId: { $in: postIds } }) : Promise.resolve(),
+    postIds.length ? Comment.deleteMany({ postId: { $in: postIds } }) : Promise.resolve(),
+    Group.deleteOne({ _id: group._id }),
+  ]);
+
+  return res.status(200).json(new ApiResponse(200, "Group deleted"));
+});
+
 export {
   createGroup,
   getNearbyGroups,
-  updateGroupLocation
+  updateGroupLocation,
+  deleteGroup
 };

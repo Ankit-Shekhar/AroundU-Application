@@ -20,6 +20,7 @@ export const API = {
     CREATE: "/group/create-new-group",
     NEARBY: "/group/get-nearby-groups",
     UPDATE_LOCATION: (groupId) => `/group/${groupId}/update-location`,
+    DELETE: (groupId) => `/group/${groupId}/delete-group`,
   },
 
   COMMUNITIES: {
