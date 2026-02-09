@@ -62,7 +62,6 @@ export default function MapView({
 	myLocation = null,
 	preview = null,
 	routes = [],
-	meetingPoints = [],
 }) {
 	const points = useMemo(() => {
 		if (!Array.isArray(groups)) return [];
@@ -101,21 +100,7 @@ export default function MapView({
 			.filter((r) => Array.isArray(r.latLngs) && r.latLngs.length > 1);
 	}, [routes]);
 
-	const meetingPointPositions = useMemo(() => {
-		if (!Array.isArray(meetingPoints)) return [];
-		return meetingPoints
-			.map((p) => {
-				const lat = Number(p?.lat);
-				const lon = Number(p?.lon);
-				if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-				return {
-					id: `${p?.osmType || "mp"}:${p?.osmId || ""}:${lat}:${lon}`,
-					name: p?.name || "Meeting point",
-					pos: [lat, lon],
-				};
-			})
-			.filter(Boolean);
-	}, [meetingPoints]);
+
 
 	const mapDefaults = useMemo(() => {
 		// Start somewhere sensible; will be improved in later step (fit bounds)
@@ -255,27 +240,6 @@ export default function MapView({
 						positions={r.latLngs}
 						pathOptions={{ color: "#2563eb", weight: 4, opacity: 0.8 }}
 					/>
-				))}
-
-				{meetingPointPositions.map((p) => (
-					<CircleMarker
-						key={p.id}
-						center={p.pos}
-						radius={7}
-						pathOptions={{
-							color: "#ffffff",
-							weight: 2,
-							fillColor: "#f59e0b",
-							fillOpacity: 0.95,
-						}}
-					>
-						<Popup>
-							<div className="space-y-1">
-								<div className="font-semibold text-slate-900">{p.name}</div>
-								<div className="text-xs text-slate-600">Suggested meeting point</div>
-							</div>
-						</Popup>
-					</CircleMarker>
 				))}
 
 				<FitBounds points={points} myPos={myPos} previewPos={previewPos} />

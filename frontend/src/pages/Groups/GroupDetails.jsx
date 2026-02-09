@@ -15,7 +15,6 @@ export default function GroupDetails() {
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState("");
 
-  const [meetingPoints, setMeetingPoints] = useState([]);
   const [routeInfo, setRouteInfo] = useState(null);
   const [loadingMap, setLoadingMap] = useState(false);
 
@@ -64,17 +63,13 @@ export default function GroupDetails() {
 
       setLoadingMap(true);
       try {
-        const [mpRes, r] = await Promise.all([
-          groupService.getMeetingPoints(groupId).catch(() => ({ meetingPoints: [] })),
-          getOsrmRoute({
-            profile: "driving",
-            from: { lat: myCoords.lat, lon: myCoords.lon },
-            to: { lat: groupCoords.lat, lon: groupCoords.lon },
-          }),
-        ]);
+        const r = await getOsrmRoute({
+          profile: "driving",
+          from: { lat: myCoords.lat, lon: myCoords.lon },
+          to: { lat: groupCoords.lat, lon: groupCoords.lon },
+        });
 
         if (cancelled) return;
-        setMeetingPoints(mpRes.meetingPoints || []);
         setRouteInfo({
           distanceMeters: r.distanceMeters,
           durationSeconds: r.durationSeconds,
@@ -82,7 +77,6 @@ export default function GroupDetails() {
         });
       } catch {
         if (cancelled) return;
-        setMeetingPoints([]);
         setRouteInfo(null);
       } finally {
         if (!cancelled) setLoadingMap(false);
@@ -272,7 +266,6 @@ export default function GroupDetails() {
               groups={group ? [group] : []}
               myLocation={user?.location}
               routes={routeInfo?.latLngs ? [{ id: "me-to-group", latLngs: routeInfo.latLngs }] : []}
-              meetingPoints={meetingPoints}
               className="h-[420px]"
             />
           </div>

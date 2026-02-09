@@ -19,7 +19,6 @@ export const API = {
   GROUP: {
     CREATE: "/group/create-new-group",
     NEARBY: "/group/get-nearby-groups",
-    MEETING_POINTS: (groupId) => `/group/${groupId}/meeting-points`,
     UPDATE_LOCATION: (groupId) => `/group/${groupId}/update-location`,
   },
 

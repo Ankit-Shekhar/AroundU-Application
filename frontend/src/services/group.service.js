@@ -80,17 +80,6 @@ export const groupService = {
     return unwrapApiResponse(data);
   },
 
-  async getMeetingPoints(groupId) {
-    const { data } = await api.get(API.GROUP.MEETING_POINTS(groupId));
-    const payload = unwrapApiResponse(data);
-    return {
-      meetingPoints: Array.isArray(payload?.meetingPoints) ? payload.meetingPoints : [],
-      lastFetchedAt: payload?.lastFetchedAt || null,
-      lastError: payload?.lastError || null,
-      lastResultCount: payload?.lastResultCount ?? null,
-    };
-  },
-
   async leaveGroup(groupId) {
     const { data } = await api.delete(API.GROUP_MEMBER.LEAVE(groupId));
     return unwrapApiResponse(data);
