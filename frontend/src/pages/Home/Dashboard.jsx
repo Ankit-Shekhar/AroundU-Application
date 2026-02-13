@@ -6,6 +6,7 @@ import { useLocation } from "../../hooks/useLocation";
 import { groupService } from "../../services/group.service";
 import { communityService } from "../../services/community.service";
 import MapView from "../../components/map/MapView";
+import MatchmakingPanel from "../../components/matchmaking/MatchmakingPanel";
 import meetingImage from "../../assets/meeting.jpg";
 import Feedback from "../../components/common/Feedback";
 import { getOsrmRoute } from "../../utils/osrm";
@@ -264,6 +265,7 @@ export default function Dashboard() {
 
         {/* RIGHT */}
         <div className="space-y-6">
+          <MatchmakingPanel user={user} />
           {/* SUGGESTIONS */}
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
             <h3 className="text-lg font-semibold text-slate-900">

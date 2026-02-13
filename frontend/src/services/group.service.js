@@ -98,4 +98,12 @@ export const groupService = {
     const { data } = await api.delete(API.GROUP.DELETE(groupId));
     return unwrapApiResponse(data);
   },
+  async startMatch({ category, subCategory }) {
+    const { data } = await api.post(API.GROUP.MATCH.START, { category, subCategory });
+    return unwrapApiResponse(data);
+  },
+  async getMatchStatus(sessionId) {
+    const { data } = await api.get(API.GROUP.MATCH.STATUS(sessionId));
+    return unwrapApiResponse(data);
+  },
 };

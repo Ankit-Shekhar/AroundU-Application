@@ -21,6 +21,10 @@ export const API = {
     NEARBY: "/group/get-nearby-groups",
     UPDATE_LOCATION: (groupId) => `/group/${groupId}/update-location`,
     DELETE: (groupId) => `/group/${groupId}/delete-group`,
+    MATCH: {
+      START: "/group/match",
+      STATUS: (sessionId) => `/group/match/${sessionId}`,
+    },
   },
 
   COMMUNITIES: {
