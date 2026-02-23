@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Link, useLocation } from "react-router-dom";
 import AppRoutes from "./routes/AppRoutes";
 
@@ -7,6 +7,8 @@ import ThemeProvider from "./contexts/ThemeContext";
 import LocationProvider from "./contexts/LocationContext";
 import SocketProvider from "./contexts/SocketContext";
 import { useAuth } from "./hooks/useAuth";
+import TopProgressBar from "./components/common/TopProgressBar";
+import { startRouteTransition } from "./utils/loadingIndicator";
 
 import logo from "./assets/logo.png";   
 import logo1 from "./assets/logo1.png";
@@ -216,10 +218,23 @@ function AppShell({ children }) {
   );
 }
 
+function RouteTransitionHandler() {
+  const location = useLocation();
+
+  useEffect(() => {
+    const stop = startRouteTransition();
+    return stop;
+  }, [location.pathname]);
+
+  return null;
+}
+
 /* ---------------- ROOT ---------------- */
 export default function App() {
   return (
     <BrowserRouter>
+      <TopProgressBar />
+      <RouteTransitionHandler />
       <AuthProvider>
         <ThemeProvider>
           <LocationProvider>

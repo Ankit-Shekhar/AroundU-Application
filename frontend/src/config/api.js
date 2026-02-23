@@ -1,6 +1,7 @@
 
 import axios from "axios";
 import { API } from "../constants/apiEndpoints";
+import { recordRequestStart, recordRequestEnd } from "../utils/loadingIndicator";
 
 const rawBaseURL = typeof import.meta.env.VITE_API_BASE_URL === "string" ? import.meta.env.VITE_API_BASE_URL.trim() : "";
 const baseURL = rawBaseURL || (import.meta.env.DEV
@@ -60,6 +61,7 @@ if (existingToken) setAuthToken(existingToken);
 
 // Ensure each request has the latest token (e.g., after refresh/login).
 api.interceptors.request.use((config) => {
+  recordRequestStart();
   const token = getStoredAccessToken();
   if (token && !config.headers?.Authorization) {
     config.headers = config.headers || {};
@@ -69,8 +71,12 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    recordRequestEnd();
+    return response;
+  },
   async (error) => {
+    recordRequestEnd();
     const status = error?.response?.status;
     const originalRequest = error?.config;
 
@@ -112,6 +118,7 @@ api.interceptors.response.use(
         // ignore
       }
       setAuthToken(null);
+      recordRequestEnd();
       throw refreshErr;
     }
   }
