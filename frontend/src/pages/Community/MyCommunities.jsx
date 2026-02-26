@@ -112,7 +112,14 @@ export default function MyCommunities() {
                       to={`/communities/${c.key}/chat`}
                       className="px-3 py-1 rounded-full border border-gray-300 text-gray-700 hover:bg-white"
                     >
-                      Chat
+                      <span className="flex items-center gap-2">
+                        Chat
+                        {unreadCount > 0 && (
+                          <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+                            {unreadCount}
+                          </span>
+                        )}
+                      </span>
                     </Link>
 
                     <button

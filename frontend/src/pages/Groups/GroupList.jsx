@@ -153,14 +153,13 @@ export default function GroupList() {
                           >
                             Details
                           </Link>
-                          {unreadCount > 0 && (
-                            <span
-                              className="h-3 w-3 rounded-full bg-amber-400 shadow-lg"
-                              aria-label={`${unreadCount} unread group chat${unreadCount === 1 ? "" : "s"}`}
-                              title={`${unreadCount} unread`}
-                            />
-                          )}
                         </div>
+                        {unreadCount > 0 && (
+                          <span
+                            className="pointer-events-none absolute right-4 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-amber-400 shadow-lg"
+                            aria-label={`${unreadCount} unread group chat${unreadCount === 1 ? "" : "s"}`}
+                          />
+                        )}
                       </li>
                     );
                   })}
@@ -221,6 +220,12 @@ export default function GroupList() {
                           />
                         )}
                       </div>
+                      {communityUnread > 0 && (
+                        <span
+                          className="pointer-events-none absolute right-4 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-amber-400 shadow-lg"
+                          aria-label={`${communityUnread} unread community chat${communityUnread === 1 ? "" : "s"}`}
+                        />
+                      )}
                     </li>
                   );
                 })}

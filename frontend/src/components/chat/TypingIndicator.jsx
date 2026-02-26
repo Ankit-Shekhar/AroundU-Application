@@ -1,12 +1,9 @@
 const DOT_COUNT = 3;
 
-export default function TypingIndicator({ label, className = "", bubble = false }) {
+export default function TypingIndicator({ label }) {
   if (!label) return null;
-  const baseStyles = bubble
-    ? "inline-flex items-center gap-3 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-900 shadow"
-    : "flex items-center gap-3 text-sm text-slate-500";
   return (
-    <div className={`${baseStyles} ${className}`.trim()}>
+    <div className="flex items-center gap-3 text-sm text-slate-500">
       <div className="flex items-center gap-1">
         {Array.from({ length: DOT_COUNT }).map((_, index) => (
           <span
@@ -17,7 +14,7 @@ export default function TypingIndicator({ label, className = "", bubble = false 
           />
         ))}
       </div>
-      <span className="font-semibold">{label}</span>
+      <span className="text-xs font-semibold text-slate-700">{label}</span>
     </div>
   );
 }

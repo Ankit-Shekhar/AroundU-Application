@@ -1,9 +1,9 @@
 let audioContext;
 
 export function playNotificationBeep() {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined") return;
   const AudioContext = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContext) return false;
+  if (!AudioContext) return;
   try {
     if (!audioContext) {
       audioContext = new AudioContext();
@@ -25,10 +25,9 @@ export function playNotificationBeep() {
       oscillator.disconnect();
       gain.disconnect();
     };
-    return true;
   } catch (err) {
     // Swallow failures (some browsers block autoplay before interaction)
+    // eslint-disable-next-line no-console
     console.debug("beep blocked", err?.message || err);
-    return false;
   }
 }

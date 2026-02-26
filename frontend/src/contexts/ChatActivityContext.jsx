@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 import React, {
   createContext,
   useCallback,
@@ -27,60 +26,8 @@ export function ChatActivityProvider({ children }) {
 
   const typingTimersRef = useRef(new Map());
   const beepedRoomsRef = useRef(new Set());
-  const pendingBeepRef = useRef(false);
-  const pendingBeepHandlerRef = useRef(null);
-  const dashboardPathRef = useRef(false);
 
   const isDashboardPath = String(location.pathname || "").startsWith("/dashboard");
-
-  const cancelPendingBeep = useCallback(() => {
-    if (typeof window === "undefined") return;
-    pendingBeepRef.current = false;
-    const handler = pendingBeepHandlerRef.current;
-    if (handler) {
-      window.removeEventListener("pointerdown", handler);
-      window.removeEventListener("keydown", handler);
-      pendingBeepHandlerRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => {
-    dashboardPathRef.current = isDashboardPath;
-    if (!isDashboardPath) {
-      cancelPendingBeep();
-    }
-    return () => {
-      // Provider unmount cleanup
-      cancelPendingBeep();
-    };
-  }, [isDashboardPath, cancelPendingBeep]);
-
-  const scheduleBeepOnNextInteraction = useCallback(() => {
-    if (typeof window === "undefined") return;
-    if (!dashboardPathRef.current) return;
-    pendingBeepRef.current = true;
-    if (pendingBeepHandlerRef.current) return;
-
-    const handler = () => {
-      if (!dashboardPathRef.current) {
-        cancelPendingBeep();
-        return;
-      }
-      if (!pendingBeepRef.current) {
-        cancelPendingBeep();
-        return;
-      }
-      const ok = playNotificationBeep();
-      if (ok) {
-        pendingBeepRef.current = false;
-        cancelPendingBeep();
-      }
-    };
-
-    pendingBeepHandlerRef.current = handler;
-    window.addEventListener("pointerdown", handler, { once: true });
-    window.addEventListener("keydown", handler, { once: true });
-  }, [cancelPendingBeep]);
 
   const roomKey = useCallback((roomType, roomId) => {
     if (!roomType || !roomId) return null;
@@ -236,11 +183,10 @@ export function ChatActivityProvider({ children }) {
       });
       if (isDashboardPath && !beepedRoomsRef.current.has(key)) {
         beepedRoomsRef.current.add(key);
-        const ok = playNotificationBeep();
-        if (!ok) scheduleBeepOnNextInteraction();
+        playNotificationBeep();
       }
     },
-    [activeRoom, isDashboardPath, roomKey, scheduleBeepOnNextInteraction]
+    [activeRoom, isDashboardPath, roomKey]
   );
 
   useEffect(() => {
@@ -273,10 +219,9 @@ export function ChatActivityProvider({ children }) {
   }, [handleTypingStatus, onTypingStatus]);
 
   useEffect(() => {
-    const timers = typingTimersRef.current;
     return () => {
-      timers.forEach((timerId) => clearTimeout(timerId));
-      timers.clear();
+      typingTimersRef.current.forEach((timerId) => clearTimeout(timerId));
+      typingTimersRef.current.clear();
     };
   }, []);
 

@@ -418,6 +418,11 @@ export default function GroupChat() {
 
       {canAccess || isSuperAdmin ? (
         <div className="border-t border-slate-200 bg-white p-3 md:p-4">
+          {typingCopy && (
+            <div className="mb-3">
+              <TypingIndicator label={typingCopy} />
+            </div>
+          )}
         <textarea
           value={text}
           onChange={handleComposerChange}
