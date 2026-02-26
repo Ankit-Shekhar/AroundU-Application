@@ -14,6 +14,15 @@ import { playNotificationBeep } from "../utils/notificationSound";
 
 const ChatActivityContext = createContext(null);
 
+function safeToString(value) {
+  if (value === null || value === undefined) return "";
+  try {
+    return String(value);
+  } catch {
+    return "";
+  }
+}
+
 export function ChatActivityProvider({ children }) {
   const location = useLocation();
   const { onGroupMessage, onCommunityMessage, onTypingStatus } = useSocket();
@@ -132,28 +141,33 @@ export function ChatActivityProvider({ children }) {
       if (!payload) return;
       const { roomType, roomId, userId, userName, isTyping } = payload;
       if (!roomType || !roomId || !userId) return;
-      if (userId === currentUserId) return;
+      const normalizedUserId = safeToString(userId);
+      const normalizedCurrentUserId = safeToString(currentUserId);
+      if (!normalizedUserId) return;
+      if (normalizedUserId === normalizedCurrentUserId) return;
       const normalizedType = roomType === "community" ? "community" : "group";
-      const normalizedId = String(roomId);
+      const normalizedId = safeToString(roomId);
+      if (!normalizedId) return;
       const key = roomKey(normalizedType, normalizedId);
       if (!key) return;
+      const normalizedUserName = safeToString(userName) || normalizedUserId;
       if (isTyping) {
         setTypingUsersMap((prev) => {
           const list = prev[key] || [];
-          const filtered = list.filter((entry) => entry.userId !== userId);
+          const filtered = list.filter((entry) => entry.userId !== normalizedUserId);
           return {
             ...prev,
-            [key]: [...filtered, { userId, userName: userName || userId }].slice(-3),
+            [key]: [...filtered, { userId: normalizedUserId, userName: normalizedUserName }].slice(-3),
           };
         });
-        scheduleTypingTimer(key, userId);
+        scheduleTypingTimer(key, normalizedUserId);
         return;
       }
-      clearTypingTimer(key, userId);
+      clearTypingTimer(key, normalizedUserId);
       setTypingUsersMap((prev) => {
         const list = prev[key] || [];
         if (!list.length) return prev;
-        const nextList = list.filter((entry) => entry.userId !== userId);
+        const nextList = list.filter((entry) => entry.userId !== normalizedUserId);
         if (!nextList.length) {
           const next = { ...prev };
           delete next[key];

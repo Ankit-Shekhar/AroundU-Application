@@ -11,8 +11,8 @@ export function registerTypingHandlers(io, socket) {
 		socket.to(normalizedId).emit("typingStatus", {
 			roomType: normalizedType,
 			roomId: normalizedId,
-			userId: socket.user?._id,
-			userName: socket.user?.name || "",
+			userId: socket.user?._id ? String(socket.user._id) : "",
+			userName: socket.user?.name ? String(socket.user.name) : "",
 			isTyping: Boolean(isTyping),
 		});
 	});
