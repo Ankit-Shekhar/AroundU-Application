@@ -5,6 +5,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useLocation } from "../../hooks/useLocation";
 import { groupService } from "../../services/group.service";
 import { communityService } from "../../services/community.service";
+import { useChatActivity } from "../../contexts/ChatActivityContext";
 import MapView from "../../components/map/MapView";
 import MatchmakingPanel from "../../components/matchmaking/MatchmakingPanel";
 import meetingImage from "../../assets/meeting.jpg";
@@ -27,6 +28,7 @@ const outlineSmallBtn =
 export default function Dashboard() {
   const { user, logout, refreshMe } = useAuth();
   const { locationStatus, requestAndSendLocationOnce } = useLocation();
+  const { getUnreadCount } = useChatActivity();
   const nav = useNavigate();
 
   const [stats, setStats] = useState({
@@ -285,23 +287,36 @@ export default function Dashboard() {
                     No suggestions yet. Try updating your location.
                   </p>
                 ) : (
-                  suggestedGroups.map((g) => (
-                    <div
-                      key={g.id}
-                      className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 transition hover:border-blue-200 hover:bg-blue-50"
-                    >
-                      <div>
-                        <p className="font-semibold text-slate-900">{g.name}</p>
-                        <p className="text-xs text-slate-500">
-                          Within walking distance · Demo
-                        </p>
-                      </div>
+                  suggestedGroups.map((g) => {
+                    const groupRoomId = g?.id || g?._id;
+                    const unreadCount = groupRoomId ? getUnreadCount("group", groupRoomId) : 0;
+                    return (
+                      <div
+                        key={g?.id || groupRoomId}
+                        className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 transition hover:border-blue-200 hover:bg-blue-50"
+                      >
+                        <div>
+                          <p className="font-semibold text-slate-900">{g.name}</p>
+                          <p className="text-xs text-slate-500">
+                            Within walking distance · Demo
+                          </p>
+                        </div>
 
-                      <Link to={`/groups/${g.id}`} className={outlineSmallBtn}>
-                        View
-                      </Link>
-                    </div>
-                  ))
+                        <div className="flex items-center gap-3">
+                          {unreadCount > 0 && (
+                            <span
+                              className="h-3 w-3 rounded-full bg-amber-400 shadow-lg"
+                              aria-label={`${unreadCount} unread group chat${unreadCount === 1 ? "" : "s"}`}
+                              title={`${unreadCount} unread`}
+                            />
+                          )}
+                          <Link to={`/groups/${g.id}`} className={outlineSmallBtn}>
+                            View
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })
                 )}
               </div>
 
