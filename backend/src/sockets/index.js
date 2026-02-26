@@ -6,6 +6,7 @@ import { registerCommunityHandlers } from "./community.socket.js";
 import { registerTypingHandlers } from "./typing.socket.js";
 import { getAllowedOrigins } from "../utils/origins.js";
 import { User } from "../models/user.model.js";
+import { userRoomId } from "../utils/socketRooms.js";
 
 let ioInstance = null;
 
@@ -70,6 +71,10 @@ export function initSocket(server) {
 
 	io.on("connection", (socket) => {
 		console.log(`[socket] connected id=${socket.id} user=${socket.user?._id ?? "unknown"}`);
+
+		// Always join a per-user room for cross-room notifications.
+		const uRoom = userRoomId(socket.user?._id);
+		if (uRoom) socket.join(uRoom);
 
 		// Attach minimal handlers (no business logic here)
 		registerGroupHandlers(io, socket);

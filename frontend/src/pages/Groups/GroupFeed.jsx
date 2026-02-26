@@ -4,6 +4,7 @@ import { groupService } from "../../services/group.service";
 import { postService } from "../../services/post.service";
 import { useSocket } from "../../hooks/useSocket";
 import { useAuth } from "../../hooks/useAuth";
+import { useChatActivity } from "../../contexts/ChatActivityContext";
 import PostCard from "../../components/posts/PostCard";
 import FilePickerButton from "../../components/common/FilePickerButton";
 
@@ -15,6 +16,8 @@ export default function GroupFeed() {
   const currentUserId = user?._id || user?.id || null;
   const currentUserRole = user?.role || null;
   const isSuperAdmin = String(currentUserRole || "") === "superAdmin";
+
+  const { registerActiveRoom, clearActiveRoom } = useChatActivity();
 
   const [group, setGroup] = useState(null);
   const [posts, setPosts] = useState([]);
@@ -52,6 +55,17 @@ export default function GroupFeed() {
       leaveGroupRoom(groupId);
     };
   }, [groupId, canAccess, joinGroupRoom, leaveGroupRoom, onPostDeleted]);
+
+  useEffect(() => {
+    if (!canAccess || !groupId) {
+      clearActiveRoom();
+      return;
+    }
+    registerActiveRoom({ roomType: "group", roomId: groupId });
+    return () => {
+      clearActiveRoom();
+    };
+  }, [canAccess, groupId, registerActiveRoom, clearActiveRoom]);
 
   async function refreshFeed() {
     setError("");

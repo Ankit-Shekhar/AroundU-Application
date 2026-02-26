@@ -6,6 +6,7 @@ import GroupMember from "../models/groupMember.model.js";
 import CommunityMember from "../models/communityMember.model.js";
 import { getIO } from "../sockets/index.js";
 import { uploadOnCloudinary, deleteFromCloudinaryByPublicId, deleteFromCloudinaryByUrl } from "../utils/cloudinary.js";
+import { emitToGroupMembers, emitToCommunityMembers } from "../utils/socketRooms.js";
 
 const DELETE_FOR_EVERYONE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -134,7 +135,9 @@ const createMessage = asyncHandler(async (req, res) => {
 	// Emit newMessage to group room (non-blocking)
 	try {
 		const io = getIO();
-		io.to(String(groupId)).emit("newMessage", { groupId: String(groupId), message });
+		const payloadOut = { groupId: String(groupId), message };
+		io.to(String(groupId)).emit("newMessage", payloadOut);
+		await emitToGroupMembers(io, groupId, "newMessage", payloadOut);
 	} catch (_) {
 		// ignore socket errors
 	}
@@ -202,7 +205,9 @@ const createCommunityMessage = asyncHandler(async (req, res) => {
 
 	try {
 		const io = getIO();
-		io.to(String(communityId)).emit("newMessage", { communityId: String(communityId), message });
+		const payloadOut = { communityId: String(communityId), message };
+		io.to(String(communityId)).emit("newMessage", payloadOut);
+		await emitToCommunityMembers(io, communityId, "newMessage", payloadOut);
 	} catch (_) {
 		// ignore socket errors
 	}

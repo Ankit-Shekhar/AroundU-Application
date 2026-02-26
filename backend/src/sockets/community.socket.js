@@ -2,6 +2,7 @@ import Community from "../models/community.model.js";
 import CommunityMember from "../models/communityMember.model.js";
 import Message from "../models/message.model.js";
 import { User } from "../models/user.model.js";
+import { emitToCommunityMembers } from "../utils/socketRooms.js";
 
 export function registerCommunityHandlers(io, socket) {
 	// 1️⃣ joinCommunity
@@ -72,7 +73,7 @@ export function registerCommunityHandlers(io, socket) {
 			const sender = await User.findById(socket.user?._id).select("name avatar");
 
 			const roomId = String(communityId);
-			io.to(roomId).emit("newMessage", {
+			const payloadOut = {
 				_id: message._id,
 				communityId: roomId,
 				senderId: message.senderId,
@@ -82,7 +83,10 @@ export function registerCommunityHandlers(io, socket) {
 				mediaUrl: message.mediaUrl,
 				mediaType: message.mediaType,
 				createdAt: message.createdAt,
-			});
+			};
+
+			io.to(roomId).emit("newMessage", payloadOut);
+			await emitToCommunityMembers(io, communityId, "newMessage", payloadOut);
 
 			ack?.({ ok: true, messageId: message._id });
 		} catch (err) {

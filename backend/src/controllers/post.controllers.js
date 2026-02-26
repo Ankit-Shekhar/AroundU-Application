@@ -7,6 +7,7 @@ import CommunityMember from "../models/communityMember.model.js";
 import mongoose from "mongoose";
 import { uploadOnCloudinary, deleteFromCloudinaryByPublicId, deleteFromCloudinaryByUrl } from "../utils/cloudinary.js";
 import { getIO } from "../sockets/index.js";
+import { emitToCommunityMembers, emitToGroupMembers } from "../utils/socketRooms.js";
 
 function isSuperAdminRequest(req) {
   return req.user?.role === "superAdmin";
@@ -85,10 +86,14 @@ const createPost = asyncHandler(async (req, res) => {
   try {
     const io = getIO();
     const roomId = String(hasGroup ? groupId : communityId);
-    io.to(roomId).emit(
-      "newPost",
-      hasGroup ? { groupId: String(groupId), post } : { communityId: String(communityId), post }
-    );
+    const payloadOut = hasGroup ? { groupId: String(groupId), post } : { communityId: String(communityId), post };
+    io.to(roomId).emit("newPost", payloadOut);
+
+    if (hasGroup) {
+      await emitToGroupMembers(io, groupId, "newPost", payloadOut);
+    } else {
+      await emitToCommunityMembers(io, communityId, "newPost", payloadOut);
+    }
   } catch (_) {
     // ignore socket errors
   }

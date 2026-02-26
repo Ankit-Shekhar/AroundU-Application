@@ -25,7 +25,7 @@ function safeToString(value) {
 
 export function ChatActivityProvider({ children }) {
   const location = useLocation();
-  const { onGroupMessage, onCommunityMessage, onTypingStatus } = useSocket();
+  const { onGroupMessage, onCommunityMessage, onTypingStatus, onNewPost } = useSocket();
   const { user } = useAuth();
 
   const currentUserId = user?._id || user?.id || null;
@@ -35,8 +35,27 @@ export function ChatActivityProvider({ children }) {
 
   const typingTimersRef = useRef(new Map());
   const beepedRoomsRef = useRef(new Set());
+  const seenActivityRef = useRef(new Set());
 
   const isDashboardPath = String(location.pathname || "").startsWith("/dashboard");
+
+  const rememberActivity = useCallback((dedupeKey) => {
+    if (!dedupeKey) return false;
+    const set = seenActivityRef.current;
+    if (set.has(dedupeKey)) return false;
+    set.add(dedupeKey);
+    // Keep memory bounded
+    if (set.size > 3000) {
+      const next = new Set();
+      let i = 0;
+      for (const k of set) {
+        // Keep the newest-ish 1500 keys (in insertion order).
+        if (i++ > 1500) next.add(k);
+      }
+      seenActivityRef.current = next;
+    }
+    return true;
+  }, []);
 
   const roomKey = useCallback((roomType, roomId) => {
     if (!roomType || !roomId) return null;
@@ -187,20 +206,64 @@ export function ChatActivityProvider({ children }) {
       const normalizedId = String(rawId);
       const key = roomKey(roomType, normalizedId);
       if (!key) return;
+
+      const messageId = message?.id || message?._id || null;
+      if (messageId) {
+        const ok = rememberActivity(`${key}:message:${String(messageId)}`);
+        if (!ok) return;
+      }
+
       if (activeRoom?.roomType === roomType && activeRoom?.roomId === normalizedId) {
         return;
       }
+
       setUnreadMap((prev) => {
         const next = { ...prev };
         next[key] = (next[key] || 0) + 1;
         return next;
       });
+
       if (isDashboardPath && !beepedRoomsRef.current.has(key)) {
         beepedRoomsRef.current.add(key);
         playNotificationBeep();
       }
     },
-    [activeRoom, isDashboardPath, roomKey]
+    [activeRoom, isDashboardPath, rememberActivity, roomKey]
+  );
+
+  const handleIncomingPost = useCallback(
+    (payload) => {
+      if (!payload) return;
+      const roomType = payload?.communityId ? "community" : "group";
+      const rawId = payload?.communityId || payload?.groupId;
+      if (!rawId) return;
+      const normalizedId = String(rawId);
+      const key = roomKey(roomType, normalizedId);
+      if (!key) return;
+
+      const post = payload?.post;
+      const postId = post?.id || post?._id || null;
+      if (postId) {
+        const ok = rememberActivity(`${key}:post:${String(postId)}`);
+        if (!ok) return;
+      }
+
+      if (activeRoom?.roomType === roomType && activeRoom?.roomId === normalizedId) {
+        return;
+      }
+
+      setUnreadMap((prev) => {
+        const next = { ...prev };
+        next[key] = (next[key] || 0) + 1;
+        return next;
+      });
+
+      if (isDashboardPath && !beepedRoomsRef.current.has(key)) {
+        beepedRoomsRef.current.add(key);
+        playNotificationBeep();
+      }
+    },
+    [activeRoom, isDashboardPath, rememberActivity, roomKey]
   );
 
   useEffect(() => {
@@ -231,6 +294,15 @@ export function ChatActivityProvider({ children }) {
       offTyping?.();
     };
   }, [handleTypingStatus, onTypingStatus]);
+
+  useEffect(() => {
+    const offNewPost = onNewPost?.((payload) => {
+      handleIncomingPost(payload);
+    });
+    return () => {
+      offNewPost?.();
+    };
+  }, [handleIncomingPost, onNewPost]);
 
   useEffect(() => {
     return () => {

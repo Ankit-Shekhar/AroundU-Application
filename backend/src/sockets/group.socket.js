@@ -2,6 +2,7 @@ import Group from "../models/group.model.js";
 import GroupMember from "../models/groupMember.model.js";
 import Message from "../models/message.model.js";
 import { User } from "../models/user.model.js";
+import { emitToGroupMembers } from "../utils/socketRooms.js";
 
 export function registerGroupHandlers(io, socket) {
 	// 1️⃣ joinGroup
@@ -77,7 +78,7 @@ export function registerGroupHandlers(io, socket) {
 
 			// Emit without mutating message
 			const roomId = String(groupId);
-			io.to(roomId).emit("newMessage", {
+			const payloadOut = {
 				_id: message._id,
 				groupId: roomId,
 				senderId: message.senderId,
@@ -87,7 +88,11 @@ export function registerGroupHandlers(io, socket) {
 				mediaUrl: message.mediaUrl,
 				mediaType: message.mediaType,
 				createdAt: message.createdAt,
-			});
+			};
+
+			io.to(roomId).emit("newMessage", payloadOut);
+			// Also emit to each member's user room for unread badges / dashboard beeps.
+			await emitToGroupMembers(io, groupId, "newMessage", payloadOut);
 
 			ack?.({ ok: true, messageId: message._id });
 		} catch (err) {

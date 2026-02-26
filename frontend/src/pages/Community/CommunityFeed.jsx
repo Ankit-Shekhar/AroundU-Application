@@ -4,6 +4,7 @@ import { communityService } from "../../services/community.service";
 import { postService } from "../../services/post.service";
 import { useSocket } from "../../hooks/useSocket";
 import { useAuth } from "../../hooks/useAuth";
+import { useChatActivity } from "../../contexts/ChatActivityContext";
 import PostCard from "../../components/posts/PostCard";
 import FilePickerButton from "../../components/common/FilePickerButton";
 
@@ -22,6 +23,7 @@ export default function CommunityFeed() {
 	const { user } = useAuth();
 	const currentUserId = user?._id || user?.id || null;
 	const currentUserRole = user?.role || null;
+	const { registerActiveRoom, clearActiveRoom } = useChatActivity();
 
 	const [community, setCommunity] = useState(null);
 	const [posts, setPosts] = useState([]);
@@ -101,6 +103,17 @@ export default function CommunityFeed() {
 			leaveCommunityRoom(communityId);
 		};
 	}, [community?.id, joinCommunityRoom, leaveCommunityRoom, onPostDeleted]);
+
+	useEffect(() => {
+		if (!community?.id) {
+			clearActiveRoom();
+			return;
+		}
+		registerActiveRoom({ roomType: "community", roomId: community.id });
+		return () => {
+			clearActiveRoom();
+		};
+	}, [community?.id, registerActiveRoom, clearActiveRoom]);
 
 	async function joinThisCommunity() {
 		setError("");

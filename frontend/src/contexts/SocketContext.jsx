@@ -105,6 +105,12 @@ export default function SocketProvider({ token, isAuthed, children }) {
         return () => socketRef.current?.off("postDeleted", wrapped);
       },
 
+	  onNewPost(handler) {
+		const wrapped = (payload) => handler?.(payload);
+		socketRef.current?.on("newPost", wrapped);
+		return () => socketRef.current?.off("newPost", wrapped);
+	  },
+
       sendTypingStatus(payload) {
         if (!payload) return;
         const normalizedRoomType = payload.roomType === "community" ? "community" : "group";
