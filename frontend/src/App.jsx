@@ -6,6 +6,7 @@ import AuthProvider from "./contexts/AuthContext";
 import ThemeProvider from "./contexts/ThemeContext";
 import LocationProvider from "./contexts/LocationContext";
 import SocketProvider from "./contexts/SocketContext";
+import { ChatActivityProvider, useChatActivity } from "./contexts/ChatActivityContext";
 import { useAuth } from "./hooks/useAuth";
 import TopProgressBar from "./components/common/TopProgressBar";
 import { startRouteTransition } from "./utils/loadingIndicator";
@@ -19,7 +20,9 @@ function SocketLayer({ children }) {
 
   return (
     <SocketProvider token={token} isAuthed={isAuthed}>
-      {children}
+      <ChatActivityProvider>
+        {children}
+      </ChatActivityProvider>
     </SocketProvider>
   );
 }
@@ -65,6 +68,16 @@ function AppHeader() {
   const { isAuthed, user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const { activeRoom, getOtherUnreadSummary } = useChatActivity();
+  const otherUnreadSummary = getOtherUnreadSummary(activeRoom?.roomType, activeRoom?.roomId);
+  const hasGroupUnread = otherUnreadSummary.rooms > 0;
+
+  const groupBadge = hasGroupUnread ? (
+    <span
+      className="h-3 w-3 rounded-full bg-amber-400 shadow-md"
+      aria-label={`New messages in ${otherUnreadSummary.rooms} other chat${otherUnreadSummary.rooms === 1 ? "" : "s"}`}
+    />
+  ) : null;
 
   const activeKey = useMemo(() => {
     const pathname = location?.pathname || "/";
@@ -111,10 +124,15 @@ function AppHeader() {
         <nav className="hidden md:flex items-center gap-6 text-base font-semibold text-slate-700 dark:text-slate-200">
           {isAuthed && (
             <>
-              <Link className={navItemClass("home")} to="/">Home</Link>
-              <Link className={navItemClass("dashboard")} to="/dashboard">Dashboard</Link>
-              <Link className={navItemClass("groups")} to="/groups">Groups</Link>
-              <Link className={navItemClass("create")} to="/groups/create">Create group</Link>
+                <Link className={navItemClass("home")} to="/">Home</Link>
+                <Link className={navItemClass("dashboard")} to="/dashboard">Dashboard</Link>
+                <Link className={navItemClass("groups")} to="/groups">
+                  <span className="flex items-center gap-2">
+                    Groups
+                    {groupBadge}
+                  </span>
+                </Link>
+                <Link className={navItemClass("create")} to="/groups/create">Create group</Link>
             </>
           )}
         </nav>
@@ -170,7 +188,12 @@ function AppHeader() {
               <>
                 <Link className={mobileNavItemClass("home")} to="/" onClick={() => setMobileOpen(false)}>Home</Link>
                 <Link className={mobileNavItemClass("dashboard")} to="/dashboard" onClick={() => setMobileOpen(false)}>Dashboard</Link>
-                <Link className={mobileNavItemClass("groups")} to="/groups" onClick={() => setMobileOpen(false)}>Groups</Link>
+                <Link className={mobileNavItemClass("groups")} to="/groups" onClick={() => setMobileOpen(false)}>
+                  <span className="flex items-center gap-2">
+                    Groups
+                    {groupBadge}
+                  </span>
+                </Link>
                 <Link className={mobileNavItemClass("create")} to="/groups/create" onClick={() => setMobileOpen(false)}>Create group</Link>
 
                 <div className="mt-3 flex items-center justify-between border-t pt-3">

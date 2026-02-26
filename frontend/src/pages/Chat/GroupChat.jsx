@@ -5,8 +5,11 @@ import { useSocket } from "../../hooks/useSocket";
 import { messageService } from "../../services/message.service";
 import { groupService } from "../../services/group.service";
 import { useAuth } from "../../hooks/useAuth";
+import { useChatActivity } from "../../contexts/ChatActivityContext";
 import MessageBubble from "../../components/chat/MessageBubble";
 import FilePickerButton from "../../components/common/FilePickerButton";
+import TypingIndicator from "../../components/chat/TypingIndicator";
+import { formatTypingCopy, buildOtherChatsLabel } from "../../utils/chatIndicators";
 
 export default function GroupChat() {
   const { groupId } = useParams();
@@ -17,11 +20,14 @@ export default function GroupChat() {
     sendGroupMessage,
     onGroupMessage,
     onMessageUpdated,
+    sendTypingStatus,
   } = useSocket();
   const { user } = useAuth();
   const currentUserId = user?._id || user?.id || null;
   const currentUserRole = user?.role || null;
   const isSuperAdmin = String(currentUserRole || "") === "superAdmin";
+
+  const { registerActiveRoom, clearActiveRoom, getTypingUsers, getOtherUnreadSummary } = useChatActivity();
 
   const [group, setGroup] = useState(null);
   const [canAccess, setCanAccess] = useState(false);
@@ -39,6 +45,8 @@ export default function GroupChat() {
 
   const scrollRef = useRef(null);
   const stickToBottomRef = useRef(true);
+  const typingTimerRef = useRef(null);
+  const typingActiveRef = useRef(false);
 
   function updateStickiness() {
     const el = scrollRef.current;
@@ -51,6 +59,45 @@ export default function GroupChat() {
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTo({ top: el.scrollHeight, behavior });
+  }
+
+  function resetTypingTimeout(targetGroupId = groupId) {
+    if (typingTimerRef.current) {
+      clearTimeout(typingTimerRef.current);
+    }
+    typingTimerRef.current = setTimeout(() => {
+      stopTypingIndicator(targetGroupId);
+    }, 1600);
+  }
+
+  function stopTypingIndicator(targetGroupId = groupId) {
+    if (!targetGroupId) return;
+    if (typingTimerRef.current) {
+      clearTimeout(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+    if (typingActiveRef.current) {
+      sendTypingStatus?.({ roomType: "group", roomId: targetGroupId, isTyping: false });
+      typingActiveRef.current = false;
+    }
+  }
+
+  function startTypingIndicator(targetGroupId = groupId) {
+    if (!targetGroupId || !connected) return;
+    if (!typingActiveRef.current) {
+      sendTypingStatus?.({ roomType: "group", roomId: targetGroupId, isTyping: true });
+      typingActiveRef.current = true;
+    }
+    resetTypingTimeout(targetGroupId);
+  }
+
+  function handleTypingInput(value) {
+    if (!connected) return;
+    if (!value.trim()) {
+      stopTypingIndicator();
+      return;
+    }
+    startTypingIndicator();
   }
 
   useEffect(() => {
@@ -161,6 +208,30 @@ export default function GroupChat() {
     };
   }, [groupId, canAccess, joinGroupRoom, leaveGroupRoom, onGroupMessage, onMessageUpdated]);
 
+  useEffect(() => {
+    if (!canAccess || !groupId) {
+      clearActiveRoom();
+      return;
+    }
+    registerActiveRoom({ roomType: "group", roomId: groupId });
+    return () => {
+      clearActiveRoom();
+    };
+  }, [canAccess, groupId, registerActiveRoom, clearActiveRoom]);
+
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current) {
+        clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = null;
+      }
+      if (typingActiveRef.current) {
+        sendTypingStatus?.({ roomType: "group", roomId: groupId, isTyping: false });
+        typingActiveRef.current = false;
+      }
+    };
+  }, [connected, groupId, sendTypingStatus]);
+
   async function joinThisGroup() {
     if (joiningGroup) return;
     setJoiningGroup(true);
@@ -196,6 +267,9 @@ export default function GroupChat() {
 
   const canSend = useMemo(() => text.trim().length > 0 || !!mediaFile, [text, mediaFile]);
 
+  const typingCopy = formatTypingCopy(getTypingUsers("group", groupId));
+  const otherUnreadSummary = getOtherUnreadSummary("group", groupId);
+
   async function send() {
     if (!canAccess) return;
     if (!canSend) return;
@@ -203,6 +277,8 @@ export default function GroupChat() {
 
     const messageText = text.trim();
     const file = mediaFile;
+
+    stopTypingIndicator();
 
     setText("");
     setMediaFile(null);
@@ -227,6 +303,12 @@ export default function GroupChat() {
     }
   }
 
+  function handleComposerChange(e) {
+    const nextValue = e.target.value;
+    setText(nextValue);
+    handleTypingInput(nextValue);
+  }
+
   function onComposerKeyDown(e) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -244,6 +326,11 @@ export default function GroupChat() {
               <div className={`mt-1 text-sm ${connected ? "text-emerald-600" : "text-slate-500"}`}>
                 {connected ? "Connected" : "Connecting..."}
               </div>
+              {otherUnreadSummary.rooms > 0 && (
+                <div className="mt-2 inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
+                  {buildOtherChatsLabel(otherUnreadSummary.rooms)}
+                </div>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -319,9 +406,14 @@ export default function GroupChat() {
 
       {canAccess || isSuperAdmin ? (
         <div className="border-t border-slate-200 bg-white p-3 md:p-4">
+          {typingCopy && (
+            <div className="mb-3">
+              <TypingIndicator label={typingCopy} />
+            </div>
+          )}
         <textarea
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={handleComposerChange}
           onKeyDown={onComposerKeyDown}
           placeholder="Message the group... (Enter to send, Shift+Enter for new line)"
           rows={2}

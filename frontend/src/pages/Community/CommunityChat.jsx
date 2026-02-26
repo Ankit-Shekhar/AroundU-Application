@@ -3,9 +3,12 @@ import { Link, useParams } from "react-router-dom";
 import { communityService } from "../../services/community.service";
 import { messageService } from "../../services/message.service";
 import { useSocket } from "../../hooks/useSocket";
+import { useChatActivity } from "../../contexts/ChatActivityContext";
 import { useAuth } from "../../hooks/useAuth";
 import MessageBubble from "../../components/chat/MessageBubble";
 import FilePickerButton from "../../components/common/FilePickerButton";
+import TypingIndicator from "../../components/chat/TypingIndicator";
+import { formatTypingCopy, buildOtherChatsLabel } from "../../utils/chatIndicators";
 
 const CATEGORY_LABELS = {
   sports: "Sports",
@@ -25,10 +28,12 @@ export default function CommunityChat() {
     sendCommunityMessage,
     onCommunityMessage,
     onMessageUpdated,
+    sendTypingStatus,
   } = useSocket();
 
   const { user } = useAuth();
   const currentUserId = user?._id || user?.id || null;
+  const { registerActiveRoom, clearActiveRoom, getTypingUsers, getOtherUnreadSummary } = useChatActivity();
 
   const [community, setCommunity] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -40,6 +45,8 @@ export default function CommunityChat() {
 
   const scrollRef = useRef(null);
   const stickToBottomRef = useRef(true);
+  const typingTimerRef = useRef(null);
+  const typingActiveRef = useRef(false);
 
   function updateStickiness() {
     const el = scrollRef.current;
@@ -52,6 +59,45 @@ export default function CommunityChat() {
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTo({ top: el.scrollHeight, behavior });
+  }
+
+  function resetTypingTimeout(targetCommunityId) {
+    if (typingTimerRef.current) {
+      clearTimeout(typingTimerRef.current);
+    }
+    typingTimerRef.current = setTimeout(() => {
+      stopTypingIndicator(targetCommunityId);
+    }, 1600);
+  }
+
+  function stopTypingIndicator(targetCommunityId) {
+    if (!targetCommunityId) return;
+    if (typingTimerRef.current) {
+      clearTimeout(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+    if (typingActiveRef.current) {
+      sendTypingStatus?.({ roomType: "community", roomId: targetCommunityId, isTyping: false });
+      typingActiveRef.current = false;
+    }
+  }
+
+  function startTypingIndicator(targetCommunityId) {
+    if (!targetCommunityId || !connected) return;
+    if (!typingActiveRef.current) {
+      sendTypingStatus?.({ roomType: "community", roomId: targetCommunityId, isTyping: true });
+      typingActiveRef.current = true;
+    }
+    resetTypingTimeout(targetCommunityId);
+  }
+
+  function handleTypingInput(value) {
+    if (!connected) return;
+    if (!value.trim()) {
+      stopTypingIndicator(community?.id);
+      return;
+    }
+    startTypingIndicator(community?.id);
   }
 
   const canLoad = useMemo(() => ["sports", "fitness", "social"].includes(categoryKey), [categoryKey]);
@@ -139,6 +185,30 @@ export default function CommunityChat() {
     };
   }, [community?.id, joinCommunityRoom, leaveCommunityRoom, onCommunityMessage, onMessageUpdated]);
 
+  useEffect(() => {
+    if (!community?.id) {
+      clearActiveRoom();
+      return;
+    }
+    registerActiveRoom({ roomType: "community", roomId: community.id });
+    return () => {
+      clearActiveRoom();
+    };
+  }, [community?.id, registerActiveRoom, clearActiveRoom]);
+
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current) {
+        clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = null;
+      }
+      if (typingActiveRef.current) {
+        sendTypingStatus?.({ roomType: "community", roomId: community?.id, isTyping: false });
+        typingActiveRef.current = false;
+      }
+    };
+  }, [connected, community?.id, sendTypingStatus]);
+
   function removeMessageById(messageId) {
     if (!messageId) return;
     setMessages((prev) => prev.filter((m) => (m.id || m._id) !== messageId));
@@ -153,6 +223,9 @@ export default function CommunityChat() {
 
   const canSend = useMemo(() => text.trim().length > 0 || !!mediaFile, [text, mediaFile]);
 
+  const typingCopy = formatTypingCopy(getTypingUsers("community", community?.id));
+  const otherUnreadSummary = getOtherUnreadSummary("community", community?.id);
+
   async function send() {
     if (!community?.id) return;
     if (!canSend) return;
@@ -161,6 +234,8 @@ export default function CommunityChat() {
 
     const messageText = text.trim();
     const file = mediaFile;
+
+    stopTypingIndicator(community?.id);
 
     setText("");
     setMediaFile(null);
@@ -180,6 +255,12 @@ export default function CommunityChat() {
     } finally {
       setSending(false);
     }
+  }
+
+  function handleComposerChange(e) {
+    const nextValue = e.target.value;
+    setText(nextValue);
+    handleTypingInput(nextValue);
   }
 
   function onComposerKeyDown(e) {
@@ -211,6 +292,11 @@ export default function CommunityChat() {
           <div className={`mt-1 text-sm ${connected ? "text-emerald-600" : "text-slate-500"}`}>
             {connected ? "Connected" : "Connecting..."}
           </div>
+          {otherUnreadSummary.rooms > 0 && (
+            <div className="mt-2 inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
+              {buildOtherChatsLabel(otherUnreadSummary.rooms)}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-3 text-sm">
@@ -263,9 +349,14 @@ export default function CommunityChat() {
       </div>
 
       <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
+        {typingCopy && (
+          <div className="mb-3">
+            <TypingIndicator label={typingCopy} />
+          </div>
+        )}
         <textarea
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={handleComposerChange}
           onKeyDown={onComposerKeyDown}
           placeholder="Message the community... (Enter to send, Shift+Enter for new line)"
           rows={2}

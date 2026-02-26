@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { communityService } from "../../services/community.service";
+import { useChatActivity } from "../../contexts/ChatActivityContext";
 
 const COMMUNITY_CATEGORIES = [
   { key: "sports", label: "Sports" },
@@ -13,6 +14,7 @@ export default function MyCommunities() {
   const [myKeys, setMyKeys] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const { getUnreadCount } = useChatActivity();
 
   const byCategory = useMemo(() => {
     const map = new Map();
@@ -90,9 +92,11 @@ export default function MyCommunities() {
             {COMMUNITY_CATEGORIES.map((c) => {
               const comm = byCategory.get(c.key);
               const joined = myKeys.has(c.key);
+              const communityRoomId = comm?.id || comm?._id || c.key;
+              const unreadCount = getUnreadCount("community", communityRoomId);
 
               return (
-                <div key={c.key} className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                <div key={c.key} className="relative rounded-2xl border border-slate-200 bg-slate-50 p-5">
                   <div className="text-sm font-semibold text-slate-500">{c.label}</div>
                   <div className="mt-1 text-lg font-bold text-slate-900">{comm?.name || c.label}</div>
                   <div className="mt-2 text-sm text-slate-600">{comm?.description || ""}</div>
@@ -108,7 +112,14 @@ export default function MyCommunities() {
                       to={`/communities/${c.key}/chat`}
                       className="px-3 py-1 rounded-full border border-gray-300 text-gray-700 hover:bg-white"
                     >
-                      Chat
+                      <span className="flex items-center gap-2">
+                        Chat
+                        {unreadCount > 0 && (
+                          <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+                            {unreadCount}
+                          </span>
+                        )}
+                      </span>
                     </Link>
 
                     <button
@@ -123,6 +134,12 @@ export default function MyCommunities() {
                       {joined ? "Leave" : "Join"}
                     </button>
                   </div>
+                  {unreadCount > 0 && (
+                    <span
+                      className="pointer-events-none absolute right-4 top-4 h-3 w-3 rounded-full bg-amber-400 shadow-lg"
+                      aria-label={`${unreadCount} unread community chat${unreadCount === 1 ? "" : "s"}`}
+                    />
+                  )}
                 </div>
               );
             })}

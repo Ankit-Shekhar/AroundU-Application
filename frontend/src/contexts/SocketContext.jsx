@@ -104,6 +104,22 @@ export default function SocketProvider({ token, isAuthed, children }) {
         socketRef.current?.on("postDeleted", wrapped);
         return () => socketRef.current?.off("postDeleted", wrapped);
       },
+
+      sendTypingStatus(payload) {
+        if (!payload) return;
+        const normalizedRoomType = payload.roomType === "community" ? "community" : "group";
+        socketRef.current?.emit("typingStatus", {
+          ...payload,
+          roomType: normalizedRoomType,
+          roomId: payload.roomId,
+          isTyping: Boolean(payload.isTyping),
+        });
+      },
+      onTypingStatus(handler) {
+        const wrapped = (payload) => handler?.(payload);
+        socketRef.current?.on("typingStatus", wrapped);
+        return () => socketRef.current?.off("typingStatus", wrapped);
+      },
     }),
     [connected]
   );

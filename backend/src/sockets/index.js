@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import { registerGroupHandlers } from "./group.socket.js";
 import { registerPostHandlers as registerFeedHandlers } from "./feed.socket.js";
 import { registerCommunityHandlers } from "./community.socket.js";
+import { registerTypingHandlers } from "./typing.socket.js";
 import { getAllowedOrigins } from "../utils/origins.js";
 import { User } from "../models/user.model.js";
 
@@ -42,8 +43,13 @@ async function authMiddleware(socket, next) {
 
 		// Verify and attach minimal user context
 		const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-		const user = await User.findById(decoded?._id).select("role");
-		socket.user = { _id: decoded?._id, role: user?.role || decoded?.role || "user" };
+		const user = await User.findById(decoded?._id).select("role name avatar");
+		socket.user = {
+			_id: decoded?._id,
+			role: user?.role || decoded?.role || "user",
+			name: user?.name,
+			avatar: user?.avatar,
+		};
 		next();
 	} catch (err) {
 		next(new Error("Unauthorized: invalid token"));
@@ -69,6 +75,7 @@ export function initSocket(server) {
 		registerGroupHandlers(io, socket);
 		registerCommunityHandlers(io, socket);
 		registerFeedHandlers(io, socket);
+		registerTypingHandlers(io, socket);
 
 		socket.on("disconnect", (reason) => {
 			console.log(`[socket] disconnected id=${socket.id} reason=${reason}`);
