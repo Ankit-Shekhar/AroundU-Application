@@ -16,7 +16,7 @@
 
 AroundU is a location-based social platform that connects people in real life. Discover nearby groups based on shared interests — sports, fitness, social — join communities, chat in real-time, find meeting points, and get matched with like-minded people near you. All powered by maps, live geolocation, and real-time messaging.
 
-[🚀 Live Demo](https://aroundu-psi.vercel.app/) · [📡 API Health](https://aroundu-application.onrender.com/health) · [🐛 Report Bug](https://github.com/yourusername/aroundu/issues)
+[🚀 Live Demo](https://aroundu-psi.vercel.app/) · [📡 API Health](https://aroundu-application.onrender.com/health) · [🐛 Report Bug](https://github.com/Ankit-Shekhar/AroundU-Application/issues)
 
 </div>
 
@@ -201,7 +201,7 @@ AroundU is a location-based social platform that connects people in real life. D
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/aroundu.git
+git clone https://github.com/Ankit-Shekhar/AroundU-Application.git
 cd aroundu
 
 # Install backend dependencies
@@ -752,7 +752,7 @@ Contributions are welcome! Here's how you can help:
 - One feature per pull request
 
 ### Reporting Issues
-- Use [GitHub Issues](https://github.com/yourusername/aroundu/issues)
+- Use [GitHub Issues](https://github.com/Ankit-Shekhar/AroundU-Application/issues)
 - Include steps to reproduce, expected behavior, and screenshots if applicable
 
 ---
