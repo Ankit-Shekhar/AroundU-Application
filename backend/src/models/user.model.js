@@ -38,7 +38,23 @@ const userSchema = new Schema(
 
         password: {
             type: String,
-            required: [true, "Password is required"]
+            // Not required for OAuth users (Google/GitHub)
+        },
+
+        googleId: {
+            type: String,
+            sparse: true,
+        },
+
+        githubId: {
+            type: String,
+            sparse: true,
+        },
+
+        authProvider: {
+            type: String,
+            enum: ["local", "google", "github"],
+            default: "local",
         },
 
         interests: [
@@ -76,12 +92,16 @@ userSchema.index({ location: "2dsphere" });
 userSchema.pre("save", async function () {
     // here we have to use a if condition else it will run everytime , irrespective of password was changed or not, so we must check wheather the password was changed or not. Here password is passed as a string.
     if (!this.isModified("password")) return;
+    // OAuth users may not have a password
+    if (!this.password) return;
     this.password = await bcrypt.hash(this.password, 10)
 })
 
 //before exporting check the password is correct or not: compares the entered password with its hashed password
 
 userSchema.methods.isPasswordCorrect = async function (password) {
+    // OAuth users may not have a password set
+    if (!this.password) return false;
     // here "(password, this.password)" password is the String password entered by the user and this.password is the encrypted password done by bcrypt.
     return await bcrypt.compare(password, this.password)
     //returns true / false

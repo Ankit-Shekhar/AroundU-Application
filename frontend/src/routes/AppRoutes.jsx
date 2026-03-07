@@ -9,6 +9,7 @@ import Dashboard from "../pages/Home/Dashboard"; // new real dashboard
 import Login from "../pages/Auth/Login";
 import Register from "../pages/Auth/Register";
 import ForgotPassword from "../pages/Auth/ForgotPassword";
+import OAuthCallback from "../pages/Auth/OAuthCallback";
 import LocationPermission from "../pages/Onboarding/LocationPermission";
 import GroupList from "../pages/Groups/GroupList";
 import CreateGroup from "../pages/Groups/CreateGroup";
@@ -28,6 +29,7 @@ export default function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/auth/callback" element={<OAuthCallback />} />
 
       <Route
         path="/onboarding/location"

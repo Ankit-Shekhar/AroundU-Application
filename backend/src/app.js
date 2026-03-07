@@ -3,6 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import compression from "compression";
+import passport from "./utils/passport.js";
 
 import { getAllowedOrigins, isOriginAllowed } from "./utils/origins.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
@@ -46,6 +47,9 @@ app.use(express.static("public"));
 
 //cookie parser is used to read imp cookies from users browser and update them as well, basically performing CRUD ops over the users cookies
 app.use(cookieParser());
+
+// Initialize Passport (no sessions - we use JWT)
+app.use(passport.initialize());
 
 
 

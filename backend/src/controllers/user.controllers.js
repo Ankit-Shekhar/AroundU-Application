@@ -7,6 +7,7 @@ import { User } from "../models/user.model.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { getSuperAdminConfig } from "../utils/superAdmin.js";
+import { getAllowedOrigins } from "../utils/origins.js";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -499,6 +500,36 @@ const updateUserAvatar = asyncHandler(async (req, res) => {
     )
 })
 
+// OAuth callback handler - generates JWT tokens and redirects to frontend
+const oauthCallback = asyncHandler(async (req, res) => {
+  // req.user is set by Passport after successful OAuth
+  const user = req.user;
+  if (!user) {
+    throw new ApiError(401, "OAuth authentication failed");
+  }
+
+  const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(user._id);
+
+  const cookieOptions = getAuthCookieOptions();
+
+  // Determine frontend URL to redirect to
+  const allowedOrigins = getAllowedOrigins();
+  const frontendURL =
+    process.env.FRONTEND_URL ||
+    allowedOrigins.find((o) => o !== "*") ||
+    (isProd ? "https://aroundu-psi.vercel.app" : "http://localhost:5173");
+
+  // Redirect to frontend with tokens as query params (frontend will store them)
+  const redirectUrl = new URL("/auth/callback", frontendURL);
+  redirectUrl.searchParams.set("accessToken", accessToken);
+  redirectUrl.searchParams.set("refreshToken", refreshToken);
+
+  res
+    .cookie("accessToken", accessToken, cookieOptions)
+    .cookie("refreshToken", refreshToken, cookieOptions)
+    .redirect(redirectUrl.toString());
+});
+
 export {
   registerUser,
   loginUser,
@@ -510,5 +541,6 @@ export {
   refreshAccessToken,
   changeCurrentPassword,
   forgotPassword,
-  updateUserAvatar
+  updateUserAvatar,
+  oauthCallback,
 };

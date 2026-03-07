@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import FilePickerButton from "../../components/common/FilePickerButton";
+import OAuthButtons from "../../components/common/OAuthButtons";
 import loginVideo from "../../assets/login_video.mp4";
 
 export default function Register() {
@@ -263,6 +264,14 @@ export default function Register() {
             {loading ? "Creating…" : "Register"}
           </button>
         </form>
+
+        {/* OAuth Divider + Buttons */}
+        <div className="mt-6 flex items-center gap-3">
+          <div className="h-px flex-1 bg-white/10" />
+          <span className="text-xs text-slate-400">or sign up with</span>
+          <div className="h-px flex-1 bg-white/10" />
+        </div>
+        <OAuthButtons className="mt-4" />
 
         {/* Footer */}
         <div className="mt-6 border-t border-white/10 pt-4 text-center text-base text-slate-300">

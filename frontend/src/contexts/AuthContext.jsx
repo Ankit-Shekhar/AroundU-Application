@@ -72,6 +72,13 @@ export default function AuthProvider({ children }) {
       async refreshMe() {
         const me = await authService.me();
         setUser(me);
+        // Also sync token state from localStorage (useful after OAuth callback)
+        const storedToken = (() => {
+          try { return localStorage.getItem(AUTH_STORAGE_KEYS.accessToken); } catch { return null; }
+        })();
+        if (storedToken && storedToken !== token) {
+          setToken(storedToken);
+        }
         return me;
       },
       async login({ email, password }) {

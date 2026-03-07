@@ -14,6 +14,8 @@ export const API = {
     UPDATE_ACCOUNT: "/users/update-account-details",
     UPDATE_AVATAR: "/users/update-avatar",
     UPDATE_THEME: "/users/update-theme",
+    AUTH_GOOGLE: "/users/auth/google",
+    AUTH_GITHUB: "/users/auth/github",
   },
 
   GROUP: {
