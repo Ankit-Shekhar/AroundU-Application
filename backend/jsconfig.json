@@ -3,8 +3,7 @@
     "checkJs": false,
     "module": "es2022",
     "target": "es2022",
-    "moduleResolution": "node",
-    "baseUrl": "."
+    "moduleResolution": "bundler"
   },
   "include": [
     "src",
